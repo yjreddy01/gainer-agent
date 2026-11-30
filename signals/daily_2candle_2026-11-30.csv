@@ -1,0 +1,5 @@
+symbol,date,green_candle,red_candle,today_close,change_%,support,resistance
+MANAPPURAM,2026-11-30,27 Nov low 273.5,30 Nov close 265.0,265.0,-4.81,-,"275.2, 306.0, 309.7"
+POLICYBZR,2026-11-30,27 Nov low 1167.7,30 Nov close 1150.0,1150.0,-3.08,1012.0,"1591.8, 1613.5, 1629.5"
+UJJIVANSFB,2026-11-30,27 Nov low 56.73,30 Nov close 56.29,56.29,-1.88,"54.74, 54.2, 53.02","56.98, 57.39, 57.86"
+IOC,2026-11-30,27 Nov low 143.2,30 Nov close 142.91,142.91,-0.9,"142.38, 139.81, 136.87","144.48, 145.96"
