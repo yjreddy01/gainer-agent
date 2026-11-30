@@ -1,2 +1,3 @@
 date,index,time,green_candle,red_candle,close,red_high_sl,candles_since_red
 2026-11-30,BANKNIFTY,10:45,30 Nov 10:15 H 63976.45,30 Nov 10:30 H 63984.65 / L 63839.80,63824.4,63984.65,1
+2026-11-30,NIFTY,11:45,30 Nov 11:00 H 25859.40,30 Nov 11:15 H 25864.30 / L 25845.40,25843.3,25864.3,2
