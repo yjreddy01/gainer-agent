@@ -1,0 +1,3 @@
+date,index,time,green_candle,red_candle,close,red_high_sl,candles_since_red
+2026-12-03,BANKNIFTY,09:30,02 Dec 15:15 H 63785.55,03 Dec 09:15 H 64084.00 / L 63657.05,63632.8,64084.0,1
+2026-12-03,NIFTY,09:30,02 Dec 15:15 H 25670.00,03 Dec 09:15 H 25819.85 / L 25723.20,25687.5,25819.85,1
