@@ -1,0 +1,3 @@
+symbol,date,green_candle,red_candle,today_close,change_%,days_since_red,support,resistance
+BANKINDIA,2026-12-04,02 Dec H 165.56 / L 162.28,03 Dec close 160.98,168.59,4.73,1,"162.28, 159.37, 144.11",-
+WIPRO,2026-12-04,02 Dec H 193.99 / L 191.1,03 Dec close 190.55,195.49,2.59,1,"191.1, 188.15, 185.65",197.27
