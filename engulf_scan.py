@@ -83,7 +83,9 @@ def main():
                        "checks": ", ".join(c[2:] for c in em.CONF_CHECKS if st[c])})
             gate = rule.get("ma50_gate", em.MA50_GATE)
             st["above_ma50"] = bool(np.isfinite(st["ma50_now"]) and st["ma50_now"] >= gate)
-            st["recommended"] = bool(st["mid_window"] and st["prog"] < 1 and st["above_ma50"]
+            st["quarter_first_month"] = em.in_quarter_first_month(st["period_start"])
+            qok = st["quarter_first_month"] or not rule.get("quarter_first_month", em.QUARTER_GATE.get(tf, False))
+            st["recommended"] = bool(st["mid_window"] and st["prog"] < 1 and st["above_ma50"] and qok
                                      and st["confirmations"] >= rule["min_confirmations"]
                                      and st["p"] >= rule["min_prob"])
             rows.append(st)
@@ -102,7 +104,7 @@ def main():
     n_tf = df.groupby("symbol")["timeframe"].nunique()
     df["timeframes_eligible"] = df["symbol"].map(n_tf)
     df["vs_ma50_%"] = (df["ma50_now"] * 100).round(1)
-    cols = ["symbol", "sector", "baseline_used", "timeframe", "recommended", "above_ma50", "vs_ma50_%", "sma50", "confirmations", "checks", "prob_%", "shape_match", "engulf_progress_%", "elapsed_%", "last",
+    cols = ["symbol", "sector", "baseline_used", "timeframe", "recommended", "quarter_first_month", "above_ma50", "vs_ma50_%", "sma50", "confirmations", "checks", "prob_%", "shape_match", "engulf_progress_%", "elapsed_%", "last",
             "prev_open", "prev_close", "open", "need_%", "bars", "period_start", "timeframes_eligible", "mid_window"]
     df = df.sort_values(["timeframe", "recommended", "prob_%"], ascending=[True, False, False])[cols]
     df.to_csv(out, index=False)
@@ -118,7 +120,7 @@ def main():
         rule, w = rt.get("rule", {}), rt.get("with_rule", {})
         hist = (f"backtest {round(100 * w['completed'])}% completed, n={w['signals']}"
                 if w.get("completed") is not None else "no backtest")
-        msg.append(f" {LABEL[tf]} [{win[tf]}, above 50-DMA, >= {rule.get('min_confirmations', '-')} confirmations, "
+        msg.append(f" {LABEL[tf]} [{win[tf]}, Jan/Apr/Jul/Oct only, above 50-DMA, >= {rule.get('min_confirmations', '-')} confirmations, "
                    f"prob >= {round(100 * rule.get('min_prob', 0))}%; {hist}]:")
         for _, r in r_tf.head(TOP).iterrows():
             msg.append(f"  {r['symbol']:<11} {r['prob_%']:>5}%  {r['confirmations']}/5 ({r['checks']})  "

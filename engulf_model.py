@@ -232,6 +232,8 @@ def ma50_now(x, ctx, k):
 #   monthly - trading days around the middle of the month (40-60% of the month elapsed)
 #   weekly  - Wednesday, after the 12:15 1-hour candle (4th bar of the 3rd day)
 #   daily   - every day, after the 12:15 1-hour candle (4 of 7 bars)
+QUARTER_START_MONTHS = {1, 4, 7, 10}   # qualifier: engulfing must form in the first month of a quarter
+QUARTER_GATE = {"monthly": False, "weekly": False, "daily": True}   # daily timeframe only
 MA50_GATE = 0.0      # recommend only if price >= 50-day average * (1 + MA50_GATE); 0.0 = at/above the 50 DMA
 CONF_CHECKS = ["c_above_open", "c_half_way", "c_shape", "c_momentum", "c_above_avg"]
 
@@ -244,7 +246,11 @@ def in_mid_window(tf, t):
     return abs(t - 4 / 7) < 1e-3                # 4th 1-hour bar of the day
 
 
-def first_signals(df, tf, min_conf, p_min, ma_gate=None):
+def in_quarter_first_month(start):
+    return pd.Timestamp(start).month in QUARTER_START_MONTHS
+
+
+def first_signals(df, tf, min_conf, p_min, ma_gate=None, q_gate=False):
     """One signal per period: the first mid-window checkpoint where the rule fires and the
     engulf level (previous open) has NOT been reached yet - so there is still a move to catch.
     ma_gate: also require price >= 50-day average * (1 + ma_gate)."""
@@ -253,6 +259,8 @@ def first_signals(df, tf, min_conf, p_min, ma_gate=None):
     m = df[df["t"].apply(lambda t: in_mid_window(tf, t)) & (df["prog"] < 1)]
     if ma_gate is not None:
         m = m[m["ma50_now"] >= ma_gate]
+    if q_gate:
+        m = m[m["start"].apply(in_quarter_first_month)]
     m = m[(m["confirmations"] >= min_conf) & (m["p"] >= p_min)]
     return m.sort_values("k").groupby(["sym", "start"], as_index=False).first()
 
@@ -265,14 +273,15 @@ def rule_stats(sig):
             "median_move_%": round(float(sig["ret"].median() * 100), 2)}
 
 
-def choose_rule(train, tf, ma_gate=None):
-    """Pick min confirmations + min probability on TRAINING data only (after the 50-DMA gate)."""
-    allmid = first_signals(train, tf, 0, 0, ma_gate)
-    floor = max(20, int(0.05 * len(allmid)))
+def choose_rule(train, tf, ma_gate=None, q_gate=False):
+    """Pick min confirmations + min probability on TRAINING data only (after the gates)."""
+    allmid = first_signals(train, tf, 0, 0, ma_gate, q_gate)
+    floor_min = 10 if q_gate else 20
+    floor = max(floor_min, int(0.05 * len(allmid)))
     best = (None, -1)
     for c in range(0, len(CONF_CHECKS) + 1):
         for pm in (0, .3, .4, .5, .6, .7):
-            st = rule_stats(first_signals(train, tf, c, pm, ma_gate))
+            st = rule_stats(first_signals(train, tf, c, pm, ma_gate, q_gate))
             if st["signals"] >= floor and st["completed"] is not None and st["completed"] > best[1] + 0.005:
                 best = ({"min_confirmations": c, "min_prob": pm}, st["completed"])
     return best[0] or {"min_confirmations": 3, "min_prob": 0.5}
@@ -408,13 +417,19 @@ def build(daily, hourly, test_frac=1 / 3, market=None):
             y = te["win"].values
             brier = lambda p: float(np.mean((p - y) ** 2))
             tr["p"], te["p"] = predict(m_full, tr[FEATURES].values), p_full
-            rule = choose_rule(tr, tf, MA50_GATE)
+            qg = QUARTER_GATE.get(tf, False)
+            rule = choose_rule(tr, tf, MA50_GATE, qg)
             rule["ma50_gate"] = MA50_GATE
+            rule["quarter_first_month"] = qg
             rule_nogate = choose_rule(tr, tf)
+            rule_noq = choose_rule(tr, tf, MA50_GATE)
             res["recommend_rule"] = rule
             res["recommend_test"] = {
                 "rule": rule,
-                "with_rule": rule_stats(first_signals(te, tf, rule["min_confirmations"], rule["min_prob"], MA50_GATE)),
+                "with_rule": rule_stats(first_signals(te, tf, rule["min_confirmations"], rule["min_prob"], MA50_GATE, qg)),
+                "without_quarter_gate": {"rule": rule_noq, **rule_stats(first_signals(
+                    te, tf, rule_noq["min_confirmations"], rule_noq["min_prob"], MA50_GATE))},
+                "all_mid_quarter_first_month": rule_stats(first_signals(te, tf, 0, 0, None, True)),
                 "all_mid_above_ma50": rule_stats(first_signals(te, tf, 0, 0, MA50_GATE)),
                 "all_mid_period_eligible": rule_stats(first_signals(te, tf, 0, 0)),
                 "without_ma50_gate": {"rule": rule_nogate, **rule_stats(first_signals(
@@ -504,7 +519,7 @@ def post_curves(daily, control_step=7):
     """
     out = {}
     for tf, H in POST_HORIZON.items():
-        paths, ctrl, broke, newhi = [], [], [], []
+        paths, ctrl, broke, newhi, qflag = [], [], [], [], []
         for sym, d in daily.items():
             d = d.dropna(subset=["Open", "Close"])
             if len(d) < H + 60:
@@ -521,6 +536,7 @@ def post_curves(daily, control_step=7):
                     continue
                 fw = c[c1 + 1:c1 + H + 1] / C - 1
                 paths.append(fw)
+                qflag.append(in_quarter_first_month(b))
                 elow, ehigh = lo[c0:c1 + 1].min(), hi[c0:c1 + 1].max()
                 below = np.where(c[c1 + 1:c1 + H + 1] < elow)[0]
                 above = np.where(c[c1 + 1:c1 + H + 1] > ehigh)[0]
@@ -541,4 +557,11 @@ def post_curves(daily, control_step=7):
                    "pct_closed_below_engulf_low": round(float(np.mean(broke)) * 100, 1),
                    "pct_made_new_high": round(len(nh) / len(newhi) * 100, 1),
                    "median_days_to_new_high": int(np.median(nh)) if nh else None}
+        q = np.array(qflag)
+        if q.sum() >= 10:
+            Q = A[q]
+            out[tf]["quarter_first_month"] = {
+                "examples": int(q.sum()), "median": r(np.median(Q, 0)), "mean": r(Q.mean(0)),
+                "pct_up": r((Q > 0).mean(0) * 100),
+                "pct_closed_below_engulf_low": round(float(np.mean(np.array(broke)[q])) * 100, 1)}
     return out
