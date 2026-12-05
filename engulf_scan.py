@@ -57,7 +57,12 @@ def main():
     # keep only COMPLETED 1-hour candles (the model was trained on completed bars)
     cut = pd.Timestamp(now).tz_convert("Asia/Kolkata") - pd.Timedelta(hours=1)
     hourly = {s: h[h.index <= cut] for s, h in hourly.items()}
-    market = nifty("4mo")
+    market = nifty("2y")
+    try:
+        import oi_data
+        em.set_oi(oi_data.oi_by_symbol())
+    except Exception as e:
+        print(f"[warn] no OI data: {e}")
     last = max(df.index[-1].date() for df in daily.values())
     if last != now.date() and "--force" not in sys.argv:
         print(f"[info] No data for today yet (latest {last}) - market holiday? Nothing to do.")
@@ -72,7 +77,7 @@ def main():
         bases.update({sec: np.asarray(v["baseline"]) for sec, v in m.get("sector_baselines", {}).items()
                       if v.get("baseline")})
         for s, d in daily.items():
-            st = em.current_state(d, hourly.get(s), tf, em.base_for(bases, s), market)
+            st = em.current_state(d, hourly.get(s), tf, em.base_for(bases, s), market, s)
             if st is None:
                 continue
             st["p"] = float(em.predict(m["model"], np.array([[st[c] for c in em.FEATURES]]))[0])
@@ -90,7 +95,10 @@ def main():
             st.update({"entry": round(st["last"], 2), "stop": round(stop, 2), "target": round(target, 2),
                        "risk_%": round(risk / st["last"] * 100, 2), "target_R": k_r,
                        "time_exit_days": rule.get("hold_days", em.HOLD_DAYS[tf])})
-            st["recommended"] = bool(st["mid_window"] and st["prog"] < 1 and st["above_ma50"] and qok
+            st["nifty_above_200dma"] = bool(st["mkt_trend"] >= 0)
+            nok = st["nifty_above_200dma"] or not rule.get("nifty_above_200dma", em.NIFTY200_GATE)
+            st["oi_change_%"] = round(st["oi_chg"] * 100, 1) if st["has_oi"] else None
+            st["recommended"] = bool(st["mid_window"] and st["prog"] < 1 and st["above_ma50"] and qok and nok
                                      and st["confirmations"] >= rule["min_confirmations"]
                                      and st["p"] >= rule["min_prob"])
             rows.append(st)
@@ -109,7 +117,7 @@ def main():
     n_tf = df.groupby("symbol")["timeframe"].nunique()
     df["timeframes_eligible"] = df["symbol"].map(n_tf)
     df["vs_ma50_%"] = (df["ma50_now"] * 100).round(1)
-    cols = ["symbol", "sector", "baseline_used", "timeframe", "recommended", "entry", "stop", "target", "risk_%",
+    cols = ["symbol", "sector", "baseline_used", "timeframe", "recommended", "nifty_above_200dma", "oi_change_%", "entry", "stop", "target", "risk_%",
             "target_R", "time_exit_days", "quarter_first_month", "above_ma50", "vs_ma50_%", "sma50", "confirmations", "checks", "prob_%", "shape_match", "engulf_progress_%", "elapsed_%", "last",
             "prev_open", "prev_close", "open", "need_%", "bars", "period_start", "timeframes_eligible", "mid_window"]
     df = df.sort_values(["timeframe", "recommended", "prob_%"], ascending=[True, False, False])[cols]

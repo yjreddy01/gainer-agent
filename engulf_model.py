@@ -52,7 +52,9 @@ FEATURES_V1 = ["t", "prog", "prog_t", "shape", "shape_t", "body", "gap"]
 #   mkt_prev  - NIFTY's own previous period (weekly: after a deep red NIFTY week, completion fell to ~10%)
 #   vol_ratio - volume per bar so far vs the previous period (daily: higher volume completes more)
 #   swing     - price range so far relative to the red body (more movement = more chance to reach it)
-NEW = ["need", "ma50", "mkt_prev", "vol_ratio", "swing"]
+NEW = ["need", "ma50", "mkt_prev", "vol_ratio", "swing",
+       "mkt_trend",            # NIFTY vs its 200-day average (previous close)
+       "oi_chg", "oi_x_up", "has_oi"]   # futures OI change this period; OI change x price change (buildup vs covering)
 FEATURES = FEATURES_V1 + NEW
 NO_SHAPE = [f for f in FEATURES if f not in ("shape", "shape_t")]
 
@@ -132,7 +134,42 @@ def sma_for_bars(sma_prev, idx):
     return sma_prev.reindex(d).values.astype(float)
 
 
-def paths_for(sym_daily, sym_hourly, tf, market=None):
+def prev_day_series(series):
+    """Value as of the PREVIOUS trading day, indexed by tz-naive date."""
+    s = series.shift(1)
+    s.index = pd.DatetimeIndex(s.index).tz_localize(None).normalize()
+    return s
+
+
+def market_trend(market):
+    if market is None or market.empty:
+        return None
+    return prev_day_series(market["Close"] / market["Close"].rolling(200).mean() - 1)
+
+
+def asof_values(series, idx):
+    """series (tz-naive date index) values as of each bar date (last known value on/before it)."""
+    d = pd.DatetimeIndex(idx).tz_localize(None).normalize()
+    if series is None or len(series) == 0:
+        return np.full(len(d), np.nan)
+    s = series.dropna()
+    s = s[~s.index.duplicated(keep="last")].sort_index()
+    if s.empty:
+        return np.full(len(d), np.nan)
+    pos = np.searchsorted(s.index.values, d.values, side="right") - 1
+    vals = s.values.astype(float)
+    return np.where(pos >= 0, vals[np.clip(pos, 0, None)], np.nan)
+
+
+OI = {}          # {symbol: OI Series by date}, filled by set_oi() before build / scan
+
+
+def set_oi(oi_map):
+    global OI
+    OI = {s: prev_day_series(v) for s, v in (oi_map or {}).items()}
+
+
+def paths_for(sym_daily, sym_hourly, tf, market=None, sym=None):
     """Yield (period_start, period_row, closes, fractions, volumes, context) for eligible periods."""
     e = eligible_periods(sym_daily, tf)
     if e.empty:
@@ -144,6 +181,8 @@ def paths_for(sym_daily, sym_hourly, tf, market=None):
     groups = {k: g for k, g in src.groupby(keys)}
     ctx = context_for(sym_daily, tf, market)
     sma_prev = sma50_prev_day(sym_daily)
+    mtr = market_trend(market)
+    oi = OI.get(sym) if sym else None
     starts = sorted(groups)
     prev_of = {b: a for a, b in zip(starts, starts[1:])}
     for start, row in e.iterrows():
@@ -157,6 +196,10 @@ def paths_for(sym_daily, sym_hourly, tf, market=None):
         c["sma50"] = sma_for_bars(sma_prev, g.index)
         vols = g["Volume"].values.astype(float) if "Volume" in g else np.zeros(len(g))
         c["dates"] = pd.DatetimeIndex(g.index).tz_localize(None).normalize().values
+        c["mkt200"] = asof_values(mtr, g.index) if mtr is not None else None
+        if oi is not None:
+            c["oi"] = asof_values(oi, g.index)
+            c["oi_start"] = float(asof_values(oi, [pd.Timestamp(start)])[0])
         yield start, row, g["Close"].values.astype(float), f, vols, c
 
 
@@ -217,7 +260,21 @@ def features(closes, f, row, base, vols=None, ctx=None):
             if vols is not None and ctx.get("prev_vol", 0) > 0 else 0.0,
             "swing": float(np.clip((np.max(closes) - np.min(closes)) / body, 0, 5)),
             "ma50_now": ma50_now(x, ctx, len(closes)),
+            **market_oi_feats(x, row, ctx, len(closes)),
             **conf, "confirmations": sum(conf.values())}
+
+
+def market_oi_feats(x, row, ctx, k):
+    m = ctx.get("mkt200")
+    mt = float(m[k - 1]) if m is not None and len(m) >= k and np.isfinite(m[k - 1]) else 0.0
+    o, o0 = ctx.get("oi"), ctx.get("oi_start", np.nan)
+    if o is not None and len(o) >= k and np.isfinite(o[k - 1]) and np.isfinite(o0) and o0 > 0:
+        oc = float(np.clip(o[k - 1] / o0 - 1, -1, 1))
+        has = 1.0
+    else:
+        oc, has = 0.0, 0.0
+    up = float(np.clip((x / row["Open"] - 1) * 10, -1, 1))
+    return {"mkt_trend": float(np.clip(mt, -0.3, 0.3)), "oi_chg": oc, "oi_x_up": oc * up, "has_oi": has}
 
 
 def ma50_now(x, ctx, k):
@@ -235,6 +292,7 @@ def ma50_now(x, ctx, k):
 #   daily   - every day, after the 12:15 1-hour candle (4 of 7 bars)
 QUARTER_START_MONTHS = {1, 4, 7, 10}   # qualifier: engulfing must form in the first month of a quarter
 QUARTER_GATE = {"monthly": False, "weekly": False, "daily": True}   # daily timeframe only
+NIFTY200_GATE = True   # recommend only when NIFTY is at/above its 200-day average
 MA50_GATE = 0.0      # recommend only if price >= 50-day average * (1 + MA50_GATE); 0.0 = at/above the 50 DMA
 CONF_CHECKS = ["c_above_open", "c_half_way", "c_shape", "c_momentum", "c_above_avg"]
 
@@ -251,7 +309,7 @@ def in_quarter_first_month(start):
     return pd.Timestamp(start).month in QUARTER_START_MONTHS
 
 
-def first_signals(df, tf, min_conf, p_min, ma_gate=None, q_gate=False):
+def first_signals(df, tf, min_conf, p_min, ma_gate=None, q_gate=False, n_gate=False):
     """One signal per period: the first mid-window checkpoint where the rule fires and the
     engulf level (previous open) has NOT been reached yet - so there is still a move to catch.
     ma_gate: also require price >= 50-day average * (1 + ma_gate)."""
@@ -262,6 +320,8 @@ def first_signals(df, tf, min_conf, p_min, ma_gate=None, q_gate=False):
         m = m[m["ma50_now"] >= ma_gate]
     if q_gate:
         m = m[m["start"].apply(in_quarter_first_month)]
+    if n_gate:
+        m = m[m["mkt_trend"] >= 0]
     m = m[(m["confirmations"] >= min_conf) & (m["p"] >= p_min)]
     return m.sort_values("k").groupby(["sym", "start"], as_index=False).first()
 
@@ -324,14 +384,14 @@ def trade_stats(t):
             "hit_stop": round(float((t["exit"] == "stop").mean()), 3)}
 
 
-def choose_trade_rule(train, tf, daily, ma_gate, q_gate):
+def choose_trade_rule(train, tf, daily, ma_gate, q_gate, n_gate=False):
     """Pick min confirmations, min probability and target multiple on TRAINING data by average R."""
-    base = first_signals(train, tf, 0, 0, ma_gate, q_gate)
+    base = first_signals(train, tf, 0, 0, ma_gate, q_gate, n_gate)
     floor = max(15, int(0.05 * len(base)))
     best, best_r = None, -9
     for c in range(0, len(CONF_CHECKS) + 1):
         for pm in (0, .3, .4, .5, .6):
-            sig = first_signals(train, tf, c, pm, ma_gate, q_gate)
+            sig = first_signals(train, tf, c, pm, ma_gate, q_gate, n_gate)
             if len(sig) < floor:
                 continue
             for k_r in TARGET_R:
@@ -402,7 +462,7 @@ def collect(daily, hourly, tf, base, period_filter=None, market=None):
     rows = []
     for sym, d in daily.items():
         h = hourly.get(sym) if hourly else None
-        for start, row, closes, f, vols, ctx in paths_for(d, h, tf, market) or []:
+        for start, row, closes, f, vols, ctx in paths_for(d, h, tf, market, sym) or []:
             if period_filter is not None and not period_filter(start):
                 continue
             for k in range(TF[tf]["min_bars"], len(closes)):          # never include the final bar
@@ -515,11 +575,13 @@ def build(daily, hourly, test_frac=1 / 3, market=None):
                 "by_confirmations": {str(c): rule_stats(first_signals(te, tf, c, 0, MA50_GATE)) for c in range(6)},
             }
             # ---- trade-based rule: chosen on training data by average R (profit per unit of risk)
-            trule = choose_trade_rule(tr, tf, daily, MA50_GATE, qg)
-            trule.update({"ma50_gate": MA50_GATE, "quarter_first_month": qg, "hold_days": HOLD_DAYS[tf],
+            ng = NIFTY200_GATE
+            trule = choose_trade_rule(tr, tf, daily, MA50_GATE, qg, ng)
+            trule.update({"ma50_gate": MA50_GATE, "quarter_first_month": qg, "nifty_above_200dma": ng,
+                          "hold_days": HOLD_DAYS[tf],
                           "min_risk": MIN_RISK[tf], "cost": COST})
             res["trade_rule"] = trule
-            t_sig = first_signals(te, tf, trule["min_confirmations"], trule["min_prob"], MA50_GATE, qg)
+            t_sig = first_signals(te, tf, trule["min_confirmations"], trule["min_prob"], MA50_GATE, qg, ng)
             t_old = first_signals(te, tf, rule["min_confirmations"], rule["min_prob"], MA50_GATE, qg)
             t_all = first_signals(te, tf, 0, 0, MA50_GATE, qg)
             res["trade_test"] = {
@@ -528,7 +590,7 @@ def build(daily, hourly, test_frac=1 / 3, market=None):
                 "completion_rule_same_exits": trade_stats(simulate(t_old, daily, tf, trule["target_R"])),
                 "all_candidates_same_exits": trade_stats(simulate(t_all, daily, tf, trule["target_R"])),
                 "train": trade_stats(simulate(first_signals(tr, tf, trule["min_confirmations"], trule["min_prob"],
-                                                            MA50_GATE, qg), daily, tf, trule["target_R"])),
+                                                            MA50_GATE, qg, ng), daily, tf, trule["target_R"])),
             }
             res["test"] = {
                 "base_rate": round(float(y.mean()), 3),
@@ -563,12 +625,13 @@ def build(daily, hourly, test_frac=1 / 3, market=None):
         res["completed_examples"] = int(len(winning_paths(daily, hourly, tf, all_f)))
         if len(al) > 50 and al["win"].nunique() == 2:
             res["model"] = fit_logit(al[FEATURES].values, al["win"].values)
+            res["walk_forward"] = walk_forward(al, tf, daily)
         out[tf] = res
     return out
 
 
 # --------------------------------------------------------------------------- live scoring
-def current_state(sym_daily, sym_hourly, tf, base, market=None):
+def current_state(sym_daily, sym_hourly, tf, base, market=None, sym=None):
     """Features for the period in progress right now (None if not eligible or too few bars)."""
     p = period_ohlc(sym_daily, tf)
     if len(p) < 2:
@@ -591,6 +654,11 @@ def current_state(sym_daily, sym_hourly, tf, base, market=None):
     prev_bars = src[pkeys == p.index[-2]]
     ctx["prev_vol"] = float(prev_bars["Volume"].mean()) if len(prev_bars) and "Volume" in prev_bars else 0.0
     ctx["sma50"] = sma_for_bars(sma50_prev_day(sym_daily), g.index)
+    mtr = market_trend(market)
+    ctx["mkt200"] = asof_values(mtr, g.index) if mtr is not None else None
+    if sym in OI:
+        ctx["oi"] = asof_values(OI[sym], g.index)
+        ctx["oi_start"] = float(asof_values(OI[sym], [pd.Timestamp(start)])[0])
     vols = g["Volume"].values.astype(float) if "Volume" in g else None
     ft = features(closes, f, row, np.asarray(base), vols, ctx)
     ft.update({"period_start": str(start.date()), "bars": len(closes), "last": round(float(closes[-1]), 2),
@@ -659,4 +727,42 @@ def post_curves(daily, control_step=7):
                 "examples": int(q.sum()), "median": r(np.median(Q, 0)), "mean": r(Q.mean(0)),
                 "pct_up": r((Q > 0).mean(0) * 100),
                 "pct_closed_below_engulf_low": round(float(np.mean(np.array(broke)[q])) * 100, 1)}
+    return out
+
+
+# --------------------------------------------------------------------------- year-by-year test
+def walk_forward(rows, tf, daily, min_train_years=0.9):
+    """
+    For each calendar year: fit the probability model and choose the trade rule using ONLY earlier
+    data, then trade that year. Reported with and without the NIFTY 200-DMA filter.
+    (The shape baseline here uses all years - shape adds almost nothing to the model, so the leak is small.)
+    """
+    if rows.empty:
+        return {}
+    rows = rows.copy()
+    rows["year"] = pd.to_datetime(rows["start"]).dt.year
+    first = pd.to_datetime(rows["start"]).min()
+    qg = QUARTER_GATE.get(tf, False)
+    out = {}
+    for variant, ng in (("with_nifty_filter", True), ("without_nifty_filter", False)):
+        per_year, all_trades = {}, []
+        for y in sorted(rows["year"].unique()):
+            if (pd.Timestamp(f"{y}-01-01") - first).days < 365 * min_train_years:
+                continue
+            tr, te = rows[rows["year"] < y].copy(), rows[rows["year"] == y].copy()
+            if tr["win"].nunique() < 2 or te.empty:
+                continue
+            mdl = fit_logit(tr[FEATURES].values, tr["win"].values)
+            tr["p"], te["p"] = predict(mdl, tr[FEATURES].values), predict(mdl, te[FEATURES].values)
+            rule = choose_trade_rule(tr, tf, daily, MA50_GATE, qg, ng)
+            t = simulate(first_signals(te, tf, rule["min_confirmations"], rule["min_prob"], MA50_GATE, qg, ng),
+                         daily, tf, rule["target_R"])
+            allc = simulate(first_signals(te, tf, 0, 0, MA50_GATE, qg, ng), daily, tf, rule["target_R"])
+            per_year[int(y)] = {"rule": rule, "picks": trade_stats(t), "all_candidates": trade_stats(allc)}
+            if t is not None and not t.empty:
+                all_trades.append(t)
+        tot = pd.concat(all_trades) if all_trades else pd.DataFrame()
+        out[variant] = {"by_year": per_year, "total": trade_stats(tot),
+                        "years_profitable": sum(1 for v in per_year.values()
+                                                if v["picks"].get("avg_R", -1) > 0)}
     return out

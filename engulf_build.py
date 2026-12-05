@@ -37,13 +37,19 @@ OUT = "signals/engulf_model.json"
 
 def main():
     symbols = get_fo_symbols()
-    daily = retry(download, symbols, "1d", "3y")
+    daily = retry(download, symbols, "1d", "5y")
     hourly = retry(download, symbols, "1h", "730d")
     daily = {s: d for s, d in daily.items() if len(d) > 60}
     hourly = {s: h for s, h in hourly.items() if s in daily and len(h) > 100}
     print(f"[info] {len(daily)} stocks daily, {len(hourly)} stocks hourly")
 
-    market = nifty("3y")
+    market = nifty("5y")
+    try:
+        import oi_data
+        em.set_oi(oi_data.oi_by_symbol())
+        print(f"[info] OI loaded for {len(em.OI)} stocks")
+    except Exception as e:
+        print(f"[warn] no OI data: {e}")
     model = em.build(daily, hourly, market=market)
     post = em.post_curves(daily)
     for tf, v in post.items():
@@ -84,6 +90,12 @@ def main():
                          "avg_trade_%": tt.get("avg_trade_%"), "profit_factor": tt.get("profit_factor")})
         lines.append(f"{tf} trades: {tt.get('trades')} | win {tt.get('win_rate')} | avg R {tt.get('avg_R')} | "
                      f"avg {tt.get('avg_trade_%')}% | PF {tt.get('profit_factor')}")
+        wf = m.get("walk_forward", {})
+        for var in ("with_nifty_filter", "without_nifty_filter"):
+            w = wf.get(var, {})
+            yrs = ", ".join(f"{y}: {v['picks'].get('avg_R', '-')}R/{v['picks'].get('trades', 0)}"
+                            for y, v in w.get("by_year", {}).items())
+            lines.append(f"{tf} walk-forward {var}: total {w.get('total')} | by year {yrs}")
         lines.append(f"{tf}: {m['completed_examples']} engulfings | test base {t.get('base_rate')} | "
                      f"AUC {t.get('auc_with_shape')} (no shape {t.get('auc_without_shape')}) | "
                      f"p>=60% mid-period: {mp.get('completed')} of {mp.get('signals')}")
