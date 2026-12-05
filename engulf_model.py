@@ -826,8 +826,14 @@ def walk_forward(rows, tf, daily, min_train_years=0.9):
                 ("near_support_25_no_ma50", NIFTY200_GATE, 0.25, None),
                 ("near_support_35_no_ma50", NIFTY200_GATE, 0.35, None),
                 ("near_support_25_no_ma50_no_nifty", False, 0.25, None))
+    variants = [(v, ng, sz, mg, qg) for v, ng, sz, mg in variants]
+    if tf == "daily":                                   # same tests WITHOUT the Jan/Apr/Jul/Oct rule
+        variants += [("live_rule_no_quarter_rule", NIFTY200_GATE, SUPPORT_ZONE, MA50_GATE, False),
+                     ("live_rule_with_quarter_rule", NIFTY200_GATE, SUPPORT_ZONE, MA50_GATE, True),
+                     ("no_nifty_no_support_no_quarter_rule", False, None, None, False),
+                     ("no_nifty_no_support_with_quarter_rule", False, None, None, True)]
     trade_log = []
-    for variant, ng, sz, mg in variants:
+    for variant, ng, sz, mg, qg in variants:
         per_year, all_trades = {}, []
         for y in sorted(rows["year"].unique()):
             if (pd.Timestamp(f"{y}-01-01") - first).days < 365 * min_train_years:
