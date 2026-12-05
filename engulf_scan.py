@@ -68,14 +68,17 @@ def main():
         m = model.get(tf)
         if not m or "model" not in m:
             continue
-        base = np.asarray(m["baseline"])
+        bases = {"_all": np.asarray(m["baseline"])}
+        bases.update({sec: np.asarray(v["baseline"]) for sec, v in m.get("sector_baselines", {}).items()
+                      if v.get("baseline")})
         for s, d in daily.items():
-            st = em.current_state(d, hourly.get(s), tf, base, market)
+            st = em.current_state(d, hourly.get(s), tf, em.base_for(bases, s), market)
             if st is None:
                 continue
             st["p"] = float(em.predict(m["model"], np.array([[st[c] for c in em.FEATURES]]))[0])
             rule = m.get("recommend_rule", {"min_confirmations": 3, "min_prob": 0.5})
-            st.update({"symbol": s, "timeframe": tf,
+            st.update({"symbol": s, "timeframe": tf, "sector": em.sector_of(s),
+                       "baseline_used": em.sector_of(s) if em.sector_of(s) in bases else "overall",
                        "mid_window": em.in_mid_window(tf, st["t"]),
                        "checks": ", ".join(c[2:] for c in em.CONF_CHECKS if st[c])})
             gate = rule.get("ma50_gate", em.MA50_GATE)
@@ -99,7 +102,7 @@ def main():
     n_tf = df.groupby("symbol")["timeframe"].nunique()
     df["timeframes_eligible"] = df["symbol"].map(n_tf)
     df["vs_ma50_%"] = (df["ma50_now"] * 100).round(1)
-    cols = ["symbol", "timeframe", "recommended", "above_ma50", "vs_ma50_%", "sma50", "confirmations", "checks", "prob_%", "shape_match", "engulf_progress_%", "elapsed_%", "last",
+    cols = ["symbol", "sector", "baseline_used", "timeframe", "recommended", "above_ma50", "vs_ma50_%", "sma50", "confirmations", "checks", "prob_%", "shape_match", "engulf_progress_%", "elapsed_%", "last",
             "prev_open", "prev_close", "open", "need_%", "bars", "period_start", "timeframes_eligible", "mid_window"]
     df = df.sort_values(["timeframe", "recommended", "prob_%"], ascending=[True, False, False])[cols]
     df.to_csv(out, index=False)

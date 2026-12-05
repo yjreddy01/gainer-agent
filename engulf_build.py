@@ -60,6 +60,8 @@ def main():
         mp = t.get("midperiod_p60", {})
         rows.append({"timeframe": tf, "baseline_points": m["n_points"], "completed_examples": m["completed_examples"],
                      "auc_before_new_attributes": t.get("auc_before_new_attributes"),
+                     "auc_overall_baseline": t.get("auc_overall_baseline"),
+                     "sectors_with_own_baseline": sum(1 for v in m.get("sector_baselines", {}).values() if v["baseline"]),
                      "test_from": m["test_from"], "test_periods": m["test_periods"],
                      "base_rate": t.get("base_rate"), "auc_with_shape": t.get("auc_with_shape"),
                      "auc_without_shape": t.get("auc_without_shape"),

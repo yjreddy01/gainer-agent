@@ -34,6 +34,11 @@ the report shows whether matching the baseline actually adds anything.
 import numpy as np
 import pandas as pd
 
+from sectors import sector_of
+
+# a sector gets its own baseline only with at least this many completed engulfings, else it uses the overall one
+MIN_SECTOR_EXAMPLES = {"monthly": 20, "weekly": 60, "daily": 150}
+
 TF = {
     "monthly": {"n": 20, "path": "daily", "min_bars": 3},
     "weekly": {"n": 35, "path": "hourly", "min_bars": 4},
@@ -316,21 +321,44 @@ def collect(daily, hourly, tf, base, period_filter=None, market=None):
             if period_filter is not None and not period_filter(start):
                 continue
             for k in range(TF[tf]["min_bars"], len(closes)):          # never include the final bar
-                ft = features(closes[:k], f[:k], row, base, vols[:k], ctx)
+                ft = features(closes[:k], f[:k], row, base_for(base, sym), vols[:k], ctx)
                 ft.update({"sym": sym, "start": start, "k": k, "win": int(row["win"]),
                            "ret": float(row["Close"] / closes[k - 1] - 1)})   # move left to period close
                 rows.append(ft)
     return pd.DataFrame(rows)
 
 
-def winning_paths(daily, hourly, tf, period_filter=None):
+def winning_paths(daily, hourly, tf, period_filter=None, sector=None):
     out = []
     for sym, d in daily.items():
+        if sector is not None and sector_of(sym) != sector:
+            continue
         h = hourly.get(sym) if hourly else None
         for start, row, closes, f, _, _ in paths_for(d, h, tf) or []:
             if row["win"] == 1 and (period_filter is None or period_filter(start)):
                 out.append((closes, f))
     return out
+
+
+def sector_bases(daily, hourly, tf, period_filter=None):
+    """{"_all": overall baseline, <sector>: sector baseline (only if enough examples)} + example counts."""
+    n = TF[tf]["n"]
+    bases = {"_all": baseline_from(winning_paths(daily, hourly, tf, period_filter), n)}
+    counts = {}
+    for sec in sorted({sector_of(s) for s in daily}):
+        w = winning_paths(daily, hourly, tf, period_filter, sec)
+        counts[sec] = len(w)
+        if len(w) >= MIN_SECTOR_EXAMPLES[tf]:
+            bases[sec] = baseline_from(w, n)
+    return bases, counts
+
+
+def base_for(bases, sym):
+    """Baseline array for a stock: its sector's if available, else the overall one."""
+    if isinstance(bases, dict):
+        b = bases.get(sector_of(sym))
+        return bases["_all"] if b is None else b
+    return bases
 
 
 def calibration(y, p, bins=(0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1.0001)):
@@ -358,11 +386,14 @@ def build(daily, hourly, test_frac=1 / 3, market=None):
         if cfg["path"] == "hourly" and h_start is not None:
             train_f = (lambda s, c=cut, a=h_start: a <= s < c)
 
-        base_train = baseline_from(winning_paths(daily, hourly, tf, train_f), cfg["n"])
+        sec_train, _ = sector_bases(daily, hourly, tf, train_f)
+        base_train = sec_train["_all"]
         if base_train is None:
             continue
-        tr = collect(daily, hourly, tf, base_train, train_f, market)
-        te = collect(daily, hourly, tf, base_train, test_f, market)
+        tr = collect(daily, hourly, tf, sec_train, train_f, market)          # shape vs the stock's SECTOR baseline
+        te = collect(daily, hourly, tf, sec_train, test_f, market)
+        te_o = collect(daily, hourly, tf, base_train, test_f, market)        # same, vs the OVERALL baseline
+        tr_o = collect(daily, hourly, tf, base_train, train_f, market)
         res = {"n_points": cfg["n"], "test_from": str(cut.date()),
                "train_periods": int(tr[["sym", "start"]].drop_duplicates().shape[0]) if len(tr) else 0,
                "test_periods": int(te[["sym", "start"]].drop_duplicates().shape[0]) if len(te) else 0}
@@ -371,6 +402,8 @@ def build(daily, hourly, test_frac=1 / 3, market=None):
             m_base = fit_logit(tr[NO_SHAPE].values, tr["win"].values)
             m_v1 = fit_logit(tr[FEATURES_V1].values, tr["win"].values)
             p_v1 = predict(m_v1, te[FEATURES_V1].values)
+            m_o = fit_logit(tr_o[FEATURES].values, tr_o["win"].values)
+            p_o = predict(m_o, te_o[FEATURES].values)
             p_full, p_base = predict(m_full, te[FEATURES].values), predict(m_base, te[NO_SHAPE].values)
             y = te["win"].values
             brier = lambda p: float(np.mean((p - y) ** 2))
@@ -392,6 +425,9 @@ def build(daily, hourly, test_frac=1 / 3, market=None):
                 "base_rate": round(float(y.mean()), 3),
                 "auc_with_shape": round(auc(y, p_full), 3), "auc_without_shape": round(auc(y, p_base), 3),
                 "auc_before_new_attributes": round(auc(y, p_v1), 3),
+                "auc_overall_baseline": round(auc(te_o["win"].values, p_o), 3),
+                "shape_vs_win_corr_sector": round(float(np.corrcoef(te["shape"], y)[0, 1]), 3),
+                "shape_vs_win_corr_overall": round(float(np.corrcoef(te_o["shape"], te_o["win"])[0, 1]), 3),
                 "brier_with_shape": round(brier(p_full), 4), "brier_without_shape": round(brier(p_base), 4),
                 "brier_always_base_rate": round(brier(np.full_like(p_full, tr["win"].mean())), 4),
                 "calibration": calibration(y, p_full),
@@ -407,9 +443,13 @@ def build(daily, hourly, test_frac=1 / 3, market=None):
                                                 "all_eligible": round(float(mid["win"].mean()), 3)}
         # live model: baseline + logistic refit on ALL history
         all_f = (lambda s, a=h_start: s >= a) if (cfg["path"] == "hourly" and h_start is not None) else None
-        base_all = baseline_from(winning_paths(daily, hourly, tf, all_f), cfg["n"])
-        al = collect(daily, hourly, tf, base_all, all_f, market)
+        sec_all, counts = sector_bases(daily, hourly, tf, all_f)
+        base_all = sec_all["_all"]
+        al = collect(daily, hourly, tf, sec_all, all_f, market)
         res["baseline"] = base_all.tolist()
+        res["sector_baselines"] = {sec: {"examples": counts.get(sec, 0),
+                                         "baseline": (sec_all[sec].tolist() if sec in sec_all else None)}
+                                   for sec in counts}
         res["baseline_train_only"] = base_train.tolist()
         res["completed_examples"] = int(len(winning_paths(daily, hourly, tf, all_f)))
         if len(al) > 50 and al["win"].nunique() == 2:
