@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: "30 1 * * 6"          # Saturday 7:00 AM IST
   push:                           # rebuild when the model code changes
-    paths: ["engulf_model.py", "engulf_build.py"]
+    paths: ["engulf_model.py", "engulf_build.py", "sectors.py"]
   workflow_dispatch:
 
 permissions:
