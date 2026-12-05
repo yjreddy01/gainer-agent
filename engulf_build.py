@@ -1,7 +1,8 @@
 """
 Rebuild the bullish-engulfing baselines and probability model (weekly, Saturday morning).
 
-Downloads 3 years of daily and ~2 years of 1-hour bars (Yahoo's 1h limit) for the F&O stocks,
+Downloads 5 years of daily and ~2 years of 1-hour bars (Yahoo's 1h limit) for the F&O stocks, plus the
+NSE futures OI cache (signals/oi_futures.csv.gz, kept up to date by oi_data.py),
 builds the monthly / weekly / daily baselines, tests them on the most recent third of the
 history, and saves everything to signals/engulf_model.json (+ a readable summary CSV).
 
