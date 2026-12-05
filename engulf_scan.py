@@ -87,7 +87,8 @@ def main():
                        "mid_window": em.in_mid_window(tf, st["t"]),
                        "checks": ", ".join(c[2:] for c in em.CONF_CHECKS if st[c])})
             gate = rule.get("ma50_gate", em.MA50_GATE)
-            st["above_ma50"] = bool(np.isfinite(st["ma50_now"]) and st["ma50_now"] >= gate)
+            st["above_ma50"] = bool(np.isfinite(st["ma50_now"]) and st["ma50_now"] >= 0)
+            ma_ok = True if gate is None else bool(np.isfinite(st["ma50_now"]) and st["ma50_now"] >= gate)
             st["quarter_first_month"] = em.in_quarter_first_month(st["period_start"])
             qok = st["quarter_first_month"] or not rule.get("quarter_first_month", em.QUARTER_GATE.get(tf, False))
             k_r = rule.get("target_R", 2.0)
@@ -99,7 +100,7 @@ def main():
             nok = st["nifty_above_200dma"] or not rule.get("nifty_above_200dma", em.NIFTY200_GATE)
             st["oi_change_%"] = round(st["oi_chg"] * 100, 1) if st["has_oi"] else None
             st["near_support"] = bool(em.near_support(st.get("q_pos", float("nan")), rule.get("support_zone", em.SUPPORT_ZONE)))
-            st["recommended"] = bool(st["mid_window"] and st["prog"] < 1 and st["above_ma50"] and qok and nok
+            st["recommended"] = bool(st["mid_window"] and st["prog"] < 1 and ma_ok and qok and nok
                                      and st["near_support"]
                                      and st["confirmations"] >= rule["min_confirmations"]
                                      and st["p"] >= rule["min_prob"])
@@ -137,7 +138,9 @@ def main():
         hist = (f"backtest {w['trades']} trades, win {round(100 * w['win_rate'])}%, avg {w['avg_R']:+.2f}R "
                 f"({w['avg_trade_%']:+.2f}%/trade)" if w.get("trades") else "no backtest")
         qtxt = "Jan/Apr/Jul/Oct only, " if rule.get("quarter_first_month") else ""
-        msg.append(f" {LABEL[tf]} [{win[tf]}, {qtxt}above 50-DMA, >= {rule.get('min_confirmations', '-')} confirmations, "
+        matxt = "" if rule.get("ma50_gate") is None else "above 50-DMA, "
+        sptxt = "near quarterly support, " if rule.get("support_zone") is not None else ""
+        msg.append(f" {LABEL[tf]} [{win[tf]}, {qtxt}{sptxt}{matxt}>= {rule.get('min_confirmations', '-')} confirmations, "
                    f"prob >= {round(100 * rule.get('min_prob', 0))}%, target {rule.get('target_R', '-')}R, "
                    f"exit after {rule.get('hold_days', '-')} days; {hist}]:")
         for _, r in r_tf.head(TOP).iterrows():

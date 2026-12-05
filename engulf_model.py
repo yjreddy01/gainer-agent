@@ -347,7 +347,7 @@ def ma50_now(x, ctx, k):
 QUARTER_START_MONTHS = {1, 4, 7, 10}   # qualifier: engulfing must form in the first month of a quarter
 QUARTER_GATE = {"monthly": False, "weekly": False, "daily": True}   # daily timeframe only
 NIFTY200_GATE = True   # recommend only when NIFTY is at/above its 200-day average
-MA50_GATE = 0.0      # recommend only if price >= 50-day average * (1 + MA50_GATE); 0.0 = at/above the 50 DMA
+MA50_GATE = None      # 50-DMA filter removed (Dec 2026); set e.g. 0.0 to require price >= 50-DMA again
 CONF_CHECKS = ["c_above_open", "c_half_way", "c_shape", "c_momentum", "c_above_avg", "c_no_short_buildup"]
 
 
