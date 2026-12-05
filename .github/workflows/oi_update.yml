@@ -1,0 +1,37 @@
+name: Futures OI update (NSE bhavcopy)
+
+on:
+  schedule:
+    - cron: "30 13 * * 1-5"       # 7:00 PM IST, after NSE publishes the day's F&O bhavcopy
+  push:
+    paths: ["oi_data.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: oi-update
+  cancel-in-progress: false
+
+jobs:
+  oi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Download missing days (backfills 5 years on first run)
+        run: python oi_data.py --years 5 --minutes 85
+      - name: Save
+        run: |
+          git config user.name "gainer-agent"
+          git config user.email "actions@github.com"
+          git add signals/oi_futures.csv.gz
+          git diff --cached --quiet && exit 0
+          git commit -m "Futures OI $(TZ=Asia/Kolkata date +'%F')"
+          git pull --rebase -X theirs origin ${GITHUB_REF_NAME} && git push origin HEAD:${GITHUB_REF_NAME}
