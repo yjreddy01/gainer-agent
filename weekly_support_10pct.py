@@ -120,6 +120,97 @@ def controls(daily):
     return {k: {"weeks": n, "hit_10%_rate": round(x / n * 100, 1) if n else None} for k, (n, x) in res.items()}
 
 
+FORM_DAYS = 10            # trading days shown before entry (the red week + the engulfing week)
+
+
+def probability_feed(daily, t, max_open_weeks=13):
+    """Data for MultiTrade's Probability Trades tab.
+
+    baseline_post   average path after entry (close vs entry, %), day 0..65, from every past qualifier
+                    with a full 65 days: mean, median, 25th/75th percentile, and the share that had hit +10%
+                    by each day.
+    p_hit_given     chance of reaching +10% by day 65 for a trade that has NOT hit it by day d.
+    baseline_form   average shape of the last 10 trading days up to entry, scaled 0-100 (min-max).
+    trades          qualifiers from the last 13 weeks with their own paths, live status and probability."""
+    post, form, hit_day = [], [], []
+    for _, r in t.iterrows():
+        d = daily.get(r["symbol"])
+        if d is None:
+            continue
+        d = d.dropna(subset=["Close"])
+        idx = pd.DatetimeIndex(d.index).tz_localize(None).normalize()
+        i = int(np.searchsorted(idx, pd.Timestamp(r["entry_date"])))
+        if i >= len(d) or idx[i] != pd.Timestamp(r["entry_date"]):
+            continue
+        c = d["Close"].values
+        if i >= FORM_DAYS - 1:
+            f = c[i - FORM_DAYS + 1:i + 1]
+            if f.max() > f.min():
+                form.append((f - f.min()) / (f.max() - f.min()) * 100)
+        if r["complete"]:
+            post.append(c[i:i + MAX_DAYS + 1] / c[i] * 100 - 100)
+            hit_day.append(r["trading_days_to_10%"] if r["hit_10%"] else None)
+    post = np.array([p for p in post if len(p) == MAX_DAYS + 1])
+    days = list(range(MAX_DAYS + 1))
+    hd = np.array([np.nan if h is None or pd.isna(h) else h for h in hit_day], dtype=float)
+    n = len(hd)
+    rnd = lambda a: [round(float(x), 2) for x in a]
+    p_hit_given = []
+    for dd in days:
+        alive = ~(hd <= dd)                                  # not hit by day dd
+        later = alive & (hd > dd)
+        p_hit_given.append(round(float(later.sum() / alive.sum() * 100), 1) if alive.sum() else None)
+    feed = {"built": pd.Timestamp.now(tz="Asia/Kolkata").strftime("%Y-%m-%d %H:%M IST"),
+            "rule": {"support": "previous quarter low", "resistance": "previous quarter high",
+                     "zone": f"bottom {int(ZONE*100)}% of that range (down to {int(UNDERCUT*100)}% below the low)",
+                     "signal": "weekly bullish engulfing", "entry": "engulfing week close",
+                     "target_%": TARGET * 100, "track_days": MAX_DAYS},
+            "history": {"trades_with_65_days": int(len(post)), "hit_10%_by_day_65_%":
+                        round(float(np.mean(hd <= MAX_DAYS) * 100), 1) if n else None},
+            "baseline_post": {"day": days,
+                              "mean": rnd(post.mean(0)) if len(post) else [],
+                              "median": rnd(np.median(post, 0)) if len(post) else [],
+                              "p25": rnd(np.percentile(post, 25, 0)) if len(post) else [],
+                              "p75": rnd(np.percentile(post, 75, 0)) if len(post) else [],
+                              "hit_by_day_%": [round(float(np.mean(hd <= dd) * 100), 1) for dd in days] if n else []},
+            "p_hit_given": p_hit_given,
+            "baseline_form": {"day": list(range(-FORM_DAYS + 1, 1)),
+                              "mean": rnd(np.mean(form, 0)) if form else [], "n": len(form)},
+            "trades": []}
+    cutoff = (pd.Timestamp.now() - pd.Timedelta(weeks=max_open_weeks)).strftime("%Y-%m-%d")
+    for _, r in t[t["entry_date"] >= cutoff].sort_values("entry_date", ascending=False).iterrows():
+        d = daily[r["symbol"]].dropna(subset=["Close"])
+        idx = pd.DatetimeIndex(d.index).tz_localize(None).normalize()
+        i = int(np.searchsorted(idx, pd.Timestamp(r["entry_date"])))
+        c, h, l = d["Close"].values, d["High"].values, d["Low"].values
+        e = float(r["entry_close"])
+        path = c[i:i + MAX_DAYS + 1]
+        dd = len(path) - 1
+        f = c[max(0, i - FORM_DAYS + 1):i + 1]
+        form_s = ((f - f.min()) / (f.max() - f.min()) * 100) if f.max() > f.min() else f * 0
+        status = ("Target hit" if r["hit_10%"] else
+                  "Below support" if c[i + dd] < r["q_support"] else
+                  "Expired" if dd >= MAX_DAYS else "Open")
+        base_now = feed["baseline_post"]["mean"][dd] if feed["baseline_post"]["mean"] else None
+        now_ret = round(float(path[-1] / e * 100 - 100), 2)
+        feed["trades"].append({
+            "symbol": r["symbol"], "week_of": r["week_of"], "entry_date": r["entry_date"], "entry": e,
+            "target": float(r["target_10%"]), "support": float(r["q_support"]),
+            "resistance": float(r["q_resistance"]), "quarter": r["prev_quarter"],
+            "position_in_range_%": float(r["position_in_range_%"]),
+            "days": dd, "last_date": str(idx[i + dd].date()), "last_close": round(float(path[-1]), 2),
+            "return_%": now_ret, "max_high_%": round(float(h[i + 1:i + dd + 1].max() / e * 100 - 100), 2) if dd else 0.0,
+            "max_low_%": round(float(l[i + 1:i + dd + 1].min() / e * 100 - 100), 2) if dd else 0.0,
+            "status": status,
+            "hit_day": None if pd.isna(r["trading_days_to_10%"]) else int(r["trading_days_to_10%"]),
+            "baseline_now_%": base_now,
+            "vs_baseline": None if base_now is None else round(now_ret - base_now, 2),
+            "probability_%": 100.0 if r["hit_10%"] else (p_hit_given[dd] if dd < len(p_hit_given) else None),
+            "path_%": rnd(path / e * 100 - 100),
+            "form": rnd(form_s)})
+    return feed
+
+
 def summary(t):
     done = t[t["complete"] | t["hit_10%"]]                     # outcome known
     hit = done[done["hit_10%"]]
@@ -163,6 +254,11 @@ def main():
     s["latest_week"] = last_week
     s["latest_week_stocks"] = cur["symbol"].tolist()
     json.dump(s, open("signals/weekly_support_10pct_summary.json", "w"), indent=1)
+    feed = probability_feed(daily, t)
+    feed["summary"] = {k: s[k] for k in ("qualifying_weeks_total", "stocks", "hit_10%_rate", "median_weeks_to_10%",
+                                         "closed_below_support_rate")}
+    feed["summary"]["any_week_hit_10%_rate"] = s["controls"]["all_weeks"]["hit_10%_rate"]
+    json.dump(feed, open("signals/probability_trades.json", "w"), separators=(",", ":"))
     msg = (f"[Weekly engulfing near quarterly support, +10% target, 5 years]\n"
            f"Qualifying weeks: {s['qualifying_weeks_total']} ({s['stocks']} stocks); outcome known {s['with_known_outcome']}\n"
            f"Hit +10% within 13 weeks: {s['hit_10%']} ({s['hit_10%_rate']}%) | within 4w {s['hit_10%_within_4w']}, "
@@ -173,6 +269,8 @@ def main():
            f"Latest week ({last_week}): {', '.join(s['latest_week_stocks']) or 'none'}")
     print(msg)
     print(json.dumps(s, indent=1))
+    if os.environ.get("FEED_ONLY") == "1":                     # weekday refresh: update the tab only
+        return
     telegram(msg)
     telegram_file("signals/weekly_support_10pct.csv", "Weekly engulfing near support - all qualifying weeks")
 
