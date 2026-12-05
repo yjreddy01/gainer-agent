@@ -41,7 +41,7 @@ def nifty(period):
     except Exception as e:
         print(f"[warn] NIFTY download failed: {e}")
         return None
-MODEL = "signals/engulf_model.json"   # rebuilt every Saturday by engulf_build.py
+MODEL = "signals/engulf_model.json"   # rebuilt every Saturday 7 AM IST by engulf_build.py
 TOP = int(os.getenv("ENGULF_TOP", "8"))
 LABEL = {"monthly": "Monthly", "weekly": "Weekly", "daily": "Daily"}
 
