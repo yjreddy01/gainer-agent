@@ -5,33 +5,33 @@
   "train_periods": 1292,
   "test_periods": 831,
   "recommend_rule": {
-   "min_confirmations": 0,
-   "min_prob": 0.6,
-   "ma50_gate": 0.0,
+   "min_confirmations": 3,
+   "min_prob": 0.5,
+   "ma50_gate": null,
    "quarter_first_month": false
   },
   "recommend_test": {
    "rule": {
-    "min_confirmations": 0,
-    "min_prob": 0.6,
-    "ma50_gate": 0.0,
+    "min_confirmations": 3,
+    "min_prob": 0.5,
+    "ma50_gate": null,
     "quarter_first_month": false
    },
    "with_rule": {
-    "signals": 20,
-    "completed": 0.4,
-    "avg_move_to_close_%": -0.39,
-    "median_move_%": -2.14
+    "signals": 56,
+    "completed": 0.357,
+    "avg_move_to_close_%": -0.71,
+    "median_move_%": -2.0
    },
    "without_quarter_gate": {
     "rule": {
-     "min_confirmations": 0,
-     "min_prob": 0.6
+     "min_confirmations": 3,
+     "min_prob": 0.5
     },
-    "signals": 20,
-    "completed": 0.4,
-    "avg_move_to_close_%": -0.39,
-    "median_move_%": -2.14
+    "signals": 56,
+    "completed": 0.357,
+    "avg_move_to_close_%": -0.71,
+    "median_move_%": -2.0
    },
    "all_mid_quarter_first_month": {
     "signals": 219,
@@ -40,10 +40,10 @@
     "median_move_%": -1.95
    },
    "all_mid_above_ma50": {
-    "signals": 139,
-    "completed": 0.317,
-    "avg_move_to_close_%": 0.13,
-    "median_move_%": -0.27
+    "signals": 675,
+    "completed": 0.124,
+    "avg_move_to_close_%": -1.79,
+    "median_move_%": -1.73
    },
    "all_mid_period_eligible": {
     "signals": 675,
@@ -63,48 +63,48 @@
    },
    "by_confirmations": {
     "0": {
-     "signals": 139,
-     "completed": 0.317,
-     "avg_move_to_close_%": 0.13,
-     "median_move_%": -0.27
+     "signals": 675,
+     "completed": 0.124,
+     "avg_move_to_close_%": -1.79,
+     "median_move_%": -1.73
     },
     "1": {
-     "signals": 138,
-     "completed": 0.319,
-     "avg_move_to_close_%": 0.15,
-     "median_move_%": -0.26
+     "signals": 654,
+     "completed": 0.125,
+     "avg_move_to_close_%": -1.89,
+     "median_move_%": -1.88
     },
     "2": {
-     "signals": 138,
-     "completed": 0.319,
-     "avg_move_to_close_%": 0.12,
-     "median_move_%": -0.26
+     "signals": 561,
+     "completed": 0.139,
+     "avg_move_to_close_%": -1.96,
+     "median_move_%": -1.98
     },
     "3": {
-     "signals": 131,
-     "completed": 0.313,
-     "avg_move_to_close_%": 0.06,
-     "median_move_%": -0.59
+     "signals": 442,
+     "completed": 0.161,
+     "avg_move_to_close_%": -2.2,
+     "median_move_%": -2.3
     },
     "4": {
-     "signals": 119,
-     "completed": 0.311,
-     "avg_move_to_close_%": 0.02,
-     "median_move_%": -0.63
+     "signals": 360,
+     "completed": 0.164,
+     "avg_move_to_close_%": -2.28,
+     "median_move_%": -2.3
     },
     "5": {
-     "signals": 99,
-     "completed": 0.323,
-     "avg_move_to_close_%": 0.1,
-     "median_move_%": -0.24
+     "signals": 213,
+     "completed": 0.235,
+     "avg_move_to_close_%": -1.65,
+     "median_move_%": -1.74
     }
    }
   },
   "trade_rule": {
    "min_confirmations": 0,
-   "min_prob": 0.3,
+   "min_prob": 0.4,
    "target_R": 3.0,
-   "ma50_gate": 0.0,
+   "ma50_gate": null,
    "quarter_first_month": false,
    "nifty_above_200dma": true,
    "support_zone": 0.25,
@@ -143,9 +143,9 @@
   "trade_test": {
    "rule": {
     "min_confirmations": 0,
-    "min_prob": 0.3,
+    "min_prob": 0.4,
     "target_R": 3.0,
-    "ma50_gate": 0.0,
+    "ma50_gate": null,
     "quarter_first_month": false,
     "nifty_above_200dma": true,
     "support_zone": 0.25,
@@ -154,40 +154,40 @@
     "cost": 0.001
    },
    "trade_rule": {
-    "trades": 12,
-    "win_rate": 0.167,
-    "avg_R": -0.499,
-    "avg_trade_%": -5.14,
-    "profit_factor": 0.35,
-    "hit_target": 0.0,
-    "hit_stop": 0.583
+    "trades": 16,
+    "win_rate": 0.125,
+    "avg_R": -0.644,
+    "avg_trade_%": -5.23,
+    "profit_factor": 0.29,
+    "hit_target": 0.062,
+    "hit_stop": 0.812
    },
    "completion_rule_same_exits": {
-    "trades": 20,
-    "win_rate": 0.3,
-    "avg_R": -0.342,
-    "avg_trade_%": -2.07,
-    "profit_factor": 0.52,
-    "hit_target": 0.05,
-    "hit_stop": 0.7
+    "trades": 56,
+    "win_rate": 0.321,
+    "avg_R": -0.225,
+    "avg_trade_%": -1.18,
+    "profit_factor": 0.67,
+    "hit_target": 0.054,
+    "hit_stop": 0.625
    },
    "all_candidates_same_exits": {
-    "trades": 137,
-    "win_rate": 0.394,
-    "avg_R": 0.023,
-    "avg_trade_%": 0.16,
-    "profit_factor": 1.04,
-    "hit_target": 0.102,
-    "hit_stop": 0.526
+    "trades": 655,
+    "win_rate": 0.24,
+    "avg_R": -0.261,
+    "avg_trade_%": -0.96,
+    "profit_factor": 0.67,
+    "hit_target": 0.147,
+    "hit_stop": 0.747
    },
    "train": {
     "trades": 18,
     "win_rate": 0.389,
-    "avg_R": 0.501,
-    "avg_trade_%": 2.47,
-    "profit_factor": 1.91,
-    "hit_target": 0.278,
-    "hit_stop": 0.5
+    "avg_R": 0.309,
+    "avg_trade_%": 0.8,
+    "profit_factor": 1.58,
+    "hit_target": 0.222,
+    "hit_stop": 0.444
    }
   },
   "test": {
@@ -687,113 +687,107 @@
     "by_year": {
      "2023": {
       "rule": {
-       "min_confirmations": 0,
+       "min_confirmations": 2,
        "min_prob": 0.6,
        "target_R": 3.0
       },
       "picks": {
-       "trades": 33,
-       "win_rate": 0.364,
-       "avg_R": 0.063,
-       "avg_trade_%": 0.77,
-       "profit_factor": 1.09,
-       "hit_target": 0.152,
-       "hit_stop": 0.636
+       "trades": 50,
+       "win_rate": 0.38,
+       "avg_R": 0.083,
+       "avg_trade_%": 0.98,
+       "profit_factor": 1.13,
+       "hit_target": 0.14,
+       "hit_stop": 0.62
       },
       "all_candidates": {
-       "trades": 66,
-       "win_rate": 0.288,
-       "avg_R": -0.096,
-       "avg_trade_%": 0.18,
+       "trades": 164,
+       "win_rate": 0.28,
+       "avg_R": -0.095,
+       "avg_trade_%": -0.07,
        "profit_factor": 0.87,
-       "hit_target": 0.167,
-       "hit_stop": 0.697
+       "hit_target": 0.183,
+       "hit_stop": 0.701
       }
      },
      "2024": {
       "rule": {
-       "min_confirmations": 0,
-       "min_prob": 0.5,
-       "target_R": 3.0
-      },
-      "picks": {
-       "trades": 3,
-       "win_rate": 0.0,
-       "avg_R": -1.059,
-       "avg_trade_%": -3.47,
-       "profit_factor": 0.0,
-       "hit_target": 0.0,
-       "hit_stop": 1.0
-      },
-      "all_candidates": {
-       "trades": 38,
-       "win_rate": 0.237,
-       "avg_R": -0.354,
-       "avg_trade_%": -0.78,
-       "profit_factor": 0.54,
-       "hit_target": 0.079,
-       "hit_stop": 0.737
-      }
-     },
-     "2025": {
-      "rule": {
-       "min_confirmations": 6,
+       "min_confirmations": 3,
        "min_prob": 0.6,
        "target_R": 3.0
       },
       "picks": {
-       "trades": 1,
-       "win_rate": 0.0,
-       "avg_R": -1.01,
-       "avg_trade_%": -10.12,
-       "profit_factor": 0.0,
-       "hit_target": 0.0,
-       "hit_stop": 1.0
+       "trades": 0
       },
       "all_candidates": {
-       "trades": 62,
-       "win_rate": 0.532,
-       "avg_R": 0.385,
-       "avg_trade_%": 1.58,
-       "profit_factor": 1.89,
-       "hit_target": 0.161,
-       "hit_stop": 0.371
+       "trades": 207,
+       "win_rate": 0.164,
+       "avg_R": -0.476,
+       "avg_trade_%": -1.37,
+       "profit_factor": 0.45,
+       "hit_target": 0.116,
+       "hit_stop": 0.826
       }
      },
-     "2026": {
+     "2025": {
       "rule": {
        "min_confirmations": 6,
        "min_prob": 0.5,
        "target_R": 2.0
       },
       "picks": {
-       "trades": 9,
-       "win_rate": 0.222,
-       "avg_R": -0.532,
-       "avg_trade_%": -5.01,
-       "profit_factor": 0.27,
+       "trades": 1,
+       "win_rate": 0.0,
+       "avg_R": -0.912,
+       "avg_trade_%": -8.95,
+       "profit_factor": 0.0,
        "hit_target": 0.0,
-       "hit_stop": 0.667
+       "hit_stop": 0.0
       },
       "all_candidates": {
-       "trades": 33,
-       "win_rate": 0.333,
-       "avg_R": -0.136,
-       "avg_trade_%": -1.46,
-       "profit_factor": 0.8,
-       "hit_target": 0.242,
-       "hit_stop": 0.576
+       "trades": 257,
+       "win_rate": 0.447,
+       "avg_R": 0.212,
+       "avg_trade_%": 0.63,
+       "profit_factor": 1.37,
+       "hit_target": 0.358,
+       "hit_stop": 0.537
+      }
+     },
+     "2026": {
+      "rule": {
+       "min_confirmations": 6,
+       "min_prob": 0,
+       "target_R": 3.0
+      },
+      "picks": {
+       "trades": 24,
+       "win_rate": 0.125,
+       "avg_R": -0.789,
+       "avg_trade_%": -6.32,
+       "profit_factor": 0.1,
+       "hit_target": 0.0,
+       "hit_stop": 0.75
+      },
+      "all_candidates": {
+       "trades": 106,
+       "win_rate": 0.085,
+       "avg_R": -0.876,
+       "avg_trade_%": -3.9,
+       "profit_factor": 0.1,
+       "hit_target": 0.009,
+       "hit_stop": 0.877
       }
      }
     },
     "total": {
-     "trades": 46,
-     "win_rate": 0.304,
-     "avg_R": -0.15,
-     "avg_trade_%": -0.87,
-     "profit_factor": 0.79,
-     "hit_target": 0.109,
-     "hit_stop": 0.674
+     "trades": 75,
+     "win_rate": 0.293,
+     "avg_R": -0.209,
+     "avg_trade_%": -1.49,
+     "profit_factor": 0.71,
+     "hit_target": 0.093,
+     "hit_stop": 0.653
     },
     "years_profitable": 1
    },
@@ -801,295 +795,331 @@
     "by_year": {
      "2023": {
       "rule": {
-       "min_confirmations": 0,
+       "min_confirmations": 2,
        "min_prob": 0.6,
        "target_R": 3.0
       },
       "picks": {
-       "trades": 33,
-       "win_rate": 0.364,
-       "avg_R": 0.063,
-       "avg_trade_%": 0.77,
-       "profit_factor": 1.09,
-       "hit_target": 0.152,
-       "hit_stop": 0.636
+       "trades": 50,
+       "win_rate": 0.38,
+       "avg_R": 0.083,
+       "avg_trade_%": 0.98,
+       "profit_factor": 1.13,
+       "hit_target": 0.14,
+       "hit_stop": 0.62
       },
       "all_candidates": {
-       "trades": 73,
-       "win_rate": 0.26,
-       "avg_R": -0.186,
-       "avg_trade_%": -0.16,
-       "profit_factor": 0.76,
-       "hit_target": 0.151,
-       "hit_stop": 0.726
+       "trades": 209,
+       "win_rate": 0.282,
+       "avg_R": -0.065,
+       "avg_trade_%": 0.04,
+       "profit_factor": 0.91,
+       "hit_target": 0.191,
+       "hit_stop": 0.703
       }
      },
      "2024": {
       "rule": {
-       "min_confirmations": 0,
+       "min_confirmations": 3,
        "min_prob": 0.6,
        "target_R": 3.0
       },
       "picks": {
-       "trades": 0
+       "trades": 1,
+       "win_rate": 1.0,
+       "avg_R": 2.975,
+       "avg_trade_%": 11.87,
+       "profit_factor": null,
+       "hit_target": 1.0,
+       "hit_stop": 0.0
       },
       "all_candidates": {
-       "trades": 38,
-       "win_rate": 0.237,
-       "avg_R": -0.354,
-       "avg_trade_%": -0.78,
-       "profit_factor": 0.54,
-       "hit_target": 0.079,
-       "hit_stop": 0.737
+       "trades": 208,
+       "win_rate": 0.168,
+       "avg_R": -0.459,
+       "avg_trade_%": -1.31,
+       "profit_factor": 0.47,
+       "hit_target": 0.12,
+       "hit_stop": 0.822
       }
      },
      "2025": {
-      "rule": {
-       "min_confirmations": 6,
-       "min_prob": 0.6,
-       "target_R": 3.0
-      },
-      "picks": {
-       "trades": 3,
-       "win_rate": 0.333,
-       "avg_R": -0.142,
-       "avg_trade_%": -0.28,
-       "profit_factor": 0.79,
-       "hit_target": 0.0,
-       "hit_stop": 0.667
-      },
-      "all_candidates": {
-       "trades": 79,
-       "win_rate": 0.544,
-       "avg_R": 0.517,
-       "avg_trade_%": 1.9,
-       "profit_factor": 2.22,
-       "hit_target": 0.215,
-       "hit_stop": 0.367
-      }
-     },
-     "2026": {
       "rule": {
        "min_confirmations": 6,
        "min_prob": 0.5,
        "target_R": 2.0
       },
       "picks": {
-       "trades": 21,
-       "win_rate": 0.381,
-       "avg_R": -0.151,
-       "avg_trade_%": -0.64,
-       "profit_factor": 0.75,
-       "hit_target": 0.048,
-       "hit_stop": 0.571
+       "trades": 9,
+       "win_rate": 0.556,
+       "avg_R": 0.499,
+       "avg_trade_%": 2.42,
+       "profit_factor": 2.29,
+       "hit_target": 0.444,
+       "hit_stop": 0.222
       },
       "all_candidates": {
-       "trades": 75,
-       "win_rate": 0.36,
-       "avg_R": -0.086,
-       "avg_trade_%": -0.14,
-       "profit_factor": 0.86,
-       "hit_target": 0.213,
-       "hit_stop": 0.573
+       "trades": 438,
+       "win_rate": 0.498,
+       "avg_R": 0.415,
+       "avg_trade_%": 1.29,
+       "profit_factor": 1.8,
+       "hit_target": 0.436,
+       "hit_stop": 0.484
+      }
+     },
+     "2026": {
+      "rule": {
+       "min_confirmations": 3,
+       "min_prob": 0.5,
+       "target_R": 3.0
+      },
+      "picks": {
+       "trades": 47,
+       "win_rate": 0.298,
+       "avg_R": -0.275,
+       "avg_trade_%": -1.42,
+       "profit_factor": 0.62,
+       "hit_target": 0.064,
+       "hit_stop": 0.681
+      },
+      "all_candidates": {
+       "trades": 398,
+       "win_rate": 0.151,
+       "avg_R": -0.547,
+       "avg_trade_%": -1.94,
+       "profit_factor": 0.39,
+       "hit_target": 0.098,
+       "hit_stop": 0.839
       }
      }
     },
     "total": {
-     "trades": 57,
-     "win_rate": 0.368,
-     "avg_R": -0.027,
-     "avg_trade_%": 0.2,
-     "profit_factor": 0.96,
-     "hit_target": 0.105,
-     "hit_stop": 0.614
+     "trades": 107,
+     "win_rate": 0.364,
+     "avg_R": -0.012,
+     "avg_trade_%": 0.15,
+     "profit_factor": 0.98,
+     "hit_target": 0.14,
+     "hit_stop": 0.607
     },
-    "years_profitable": 1
+    "years_profitable": 3
    },
    "near_support_15": {
     "by_year": {
      "2023": {
       "rule": {
-       "min_confirmations": 3,
-       "min_prob": 0.4,
-       "target_R": 2.0
+       "min_confirmations": 4,
+       "min_prob": 0,
+       "target_R": 3.0
       },
       "picks": {
-       "trades": 0
+       "trades": 12,
+       "win_rate": 0.333,
+       "avg_R": 0.035,
+       "avg_trade_%": -0.05,
+       "profit_factor": 1.05,
+       "hit_target": 0.167,
+       "hit_stop": 0.667
       },
       "all_candidates": {
-       "trades": 0
+       "trades": 33,
+       "win_rate": 0.333,
+       "avg_R": 0.027,
+       "avg_trade_%": -0.0,
+       "profit_factor": 1.04,
+       "hit_target": 0.212,
+       "hit_stop": 0.636
       },
       "picks_target_resistance": {
-       "trades": 0
+       "trades": 12,
+       "win_rate": 0.333,
+       "avg_R": 0.18,
+       "avg_trade_%": 0.24,
+       "profit_factor": 1.26,
+       "hit_target": 0.083,
+       "hit_stop": 0.667
       }
      },
      "2024": {
       "rule": {
-       "min_confirmations": 3,
-       "min_prob": 0.4,
-       "target_R": 2.0
+       "min_confirmations": 5,
+       "min_prob": 0,
+       "target_R": 3.0
       },
       "picks": {
-       "trades": 2,
-       "win_rate": 0.0,
-       "avg_R": -1.064,
-       "avg_trade_%": -4.15,
-       "profit_factor": 0.0,
+       "trades": 7,
+       "win_rate": 0.143,
+       "avg_R": -0.805,
+       "avg_trade_%": -3.71,
+       "profit_factor": 0.11,
        "hit_target": 0.0,
-       "hit_stop": 1.0
+       "hit_stop": 0.857
       },
       "all_candidates": {
-       "trades": 2,
-       "win_rate": 0.0,
-       "avg_R": -1.064,
-       "avg_trade_%": -4.15,
-       "profit_factor": 0.0,
-       "hit_target": 0.0,
-       "hit_stop": 1.0
+       "trades": 54,
+       "win_rate": 0.13,
+       "avg_R": -0.682,
+       "avg_trade_%": -2.04,
+       "profit_factor": 0.33,
+       "hit_target": 0.111,
+       "hit_stop": 0.87
       },
       "picks_target_resistance": {
-       "trades": 2,
-       "win_rate": 0.0,
-       "avg_R": -1.064,
-       "avg_trade_%": -4.15,
-       "profit_factor": 0.0,
+       "trades": 7,
+       "win_rate": 0.143,
+       "avg_R": -0.805,
+       "avg_trade_%": -3.71,
+       "profit_factor": 0.11,
        "hit_target": 0.0,
-       "hit_stop": 1.0
+       "hit_stop": 0.857
       }
      },
      "2025": {
       "rule": {
-       "min_confirmations": 3,
-       "min_prob": 0.4,
-       "target_R": 2.0
+       "min_confirmations": 5,
+       "min_prob": 0,
+       "target_R": 3.0
       },
       "picks": {
-       "trades": 0
+       "trades": 7,
+       "win_rate": 0.714,
+       "avg_R": 1.706,
+       "avg_trade_%": 5.88,
+       "profit_factor": 7.59,
+       "hit_target": 0.571,
+       "hit_stop": 0.143
       },
       "all_candidates": {
-       "trades": 2,
-       "win_rate": 0.0,
-       "avg_R": -0.91,
-       "avg_trade_%": -3.76,
-       "profit_factor": 0.0,
-       "hit_target": 0.0,
-       "hit_stop": 0.5
+       "trades": 54,
+       "win_rate": 0.333,
+       "avg_R": 0.179,
+       "avg_trade_%": 0.23,
+       "profit_factor": 1.26,
+       "hit_target": 0.259,
+       "hit_stop": 0.648
       },
       "picks_target_resistance": {
-       "trades": 0
+       "trades": 7,
+       "win_rate": 0.714,
+       "avg_R": 1.745,
+       "avg_trade_%": 5.71,
+       "profit_factor": 7.73,
+       "hit_target": 0.0,
+       "hit_stop": 0.143
       }
      },
      "2026": {
       "rule": {
-       "min_confirmations": 3,
-       "min_prob": 0.4,
-       "target_R": 2.0
+       "min_confirmations": 5,
+       "min_prob": 0,
+       "target_R": 3.0
       },
       "picks": {
-       "trades": 7,
+       "trades": 21,
        "win_rate": 0.0,
-       "avg_R": -1.011,
-       "avg_trade_%": -8.17,
+       "avg_R": -0.991,
+       "avg_trade_%": -6.81,
        "profit_factor": 0.0,
        "hit_target": 0.0,
-       "hit_stop": 0.857
+       "hit_stop": 0.905
       },
       "all_candidates": {
-       "trades": 8,
-       "win_rate": 0.0,
-       "avg_R": -0.92,
-       "avg_trade_%": -7.42,
-       "profit_factor": 0.0,
+       "trades": 44,
+       "win_rate": 0.045,
+       "avg_R": -0.983,
+       "avg_trade_%": -4.43,
+       "profit_factor": 0.04,
        "hit_target": 0.0,
-       "hit_stop": 0.75
+       "hit_stop": 0.932
       },
       "picks_target_resistance": {
-       "trades": 7,
+       "trades": 21,
        "win_rate": 0.0,
-       "avg_R": -1.011,
-       "avg_trade_%": -8.17,
+       "avg_R": -0.991,
+       "avg_trade_%": -6.81,
        "profit_factor": 0.0,
        "hit_target": 0.0,
-       "hit_stop": 0.857
+       "hit_stop": 0.905
       }
      }
     },
     "total": {
-     "trades": 9,
-     "win_rate": 0.0,
-     "avg_R": -1.023,
-     "avg_trade_%": -7.27,
-     "profit_factor": 0.0,
-     "hit_target": 0.0,
-     "hit_stop": 0.889
+     "trades": 47,
+     "win_rate": 0.213,
+     "avg_R": -0.3,
+     "avg_trade_%": -2.73,
+     "profit_factor": 0.62,
+     "hit_target": 0.128,
+     "hit_stop": 0.723
     },
-    "years_profitable": 0
+    "years_profitable": 2
    },
    "near_support_25": {
     "by_year": {
      "2023": {
       "rule": {
-       "min_confirmations": 0,
-       "min_prob": 0.3,
-       "target_R": 3.0
-      },
-      "picks": {
-       "trades": 4,
-       "win_rate": 0.0,
-       "avg_R": -1.037,
-       "avg_trade_%": -3.09,
-       "profit_factor": 0.0,
-       "hit_target": 0.0,
-       "hit_stop": 1.0
-      },
-      "all_candidates": {
-       "trades": 4,
-       "win_rate": 0.0,
-       "avg_R": -1.037,
-       "avg_trade_%": -3.09,
-       "profit_factor": 0.0,
-       "hit_target": 0.0,
-       "hit_stop": 1.0
-      },
-      "picks_target_resistance": {
-       "trades": 4,
-       "win_rate": 0.0,
-       "avg_R": -1.037,
-       "avg_trade_%": -3.09,
-       "profit_factor": 0.0,
-       "hit_target": 0.0,
-       "hit_stop": 1.0
-      }
-     },
-     "2024": {
-      "rule": {
-       "min_confirmations": 0,
+       "min_confirmations": 2,
        "min_prob": 0.4,
        "target_R": 3.0
       },
       "picks": {
-       "trades": 2,
+       "trades": 18,
+       "win_rate": 0.278,
+       "avg_R": -0.127,
+       "avg_trade_%": -0.76,
+       "profit_factor": 0.83,
+       "hit_target": 0.167,
+       "hit_stop": 0.722
+      },
+      "all_candidates": {
+       "trades": 51,
+       "win_rate": 0.333,
+       "avg_R": 0.009,
+       "avg_trade_%": -0.07,
+       "profit_factor": 1.01,
+       "hit_target": 0.196,
+       "hit_stop": 0.627
+      },
+      "picks_target_resistance": {
+       "trades": 18,
+       "win_rate": 0.278,
+       "avg_R": 0.066,
+       "avg_trade_%": -0.37,
+       "profit_factor": 1.09,
+       "hit_target": 0.111,
+       "hit_stop": 0.722
+      }
+     },
+     "2024": {
+      "rule": {
+       "min_confirmations": 6,
+       "min_prob": 0,
+       "target_R": 3.0
+      },
+      "picks": {
+       "trades": 1,
        "win_rate": 0.0,
-       "avg_R": -1.064,
-       "avg_trade_%": -4.15,
+       "avg_R": -1.045,
+       "avg_trade_%": -2.33,
        "profit_factor": 0.0,
        "hit_target": 0.0,
        "hit_stop": 1.0
       },
       "all_candidates": {
-       "trades": 2,
-       "win_rate": 0.0,
-       "avg_R": -1.064,
-       "avg_trade_%": -4.15,
-       "profit_factor": 0.0,
-       "hit_target": 0.0,
-       "hit_stop": 1.0
+       "trades": 73,
+       "win_rate": 0.151,
+       "avg_R": -0.559,
+       "avg_trade_%": -1.69,
+       "profit_factor": 0.41,
+       "hit_target": 0.123,
+       "hit_stop": 0.849
       },
       "picks_target_resistance": {
-       "trades": 2,
+       "trades": 1,
        "win_rate": 0.0,
-       "avg_R": -1.064,
-       "avg_trade_%": -4.15,
+       "avg_R": -1.045,
+       "avg_trade_%": -2.33,
        "profit_factor": 0.0,
        "hit_target": 0.0,
        "hit_stop": 1.0
@@ -1097,33 +1127,33 @@
      },
      "2025": {
       "rule": {
-       "min_confirmations": 0,
+       "min_confirmations": 4,
        "min_prob": 0.4,
        "target_R": 3.0
       },
       "picks": {
-       "trades": 1,
+       "trades": 3,
        "win_rate": 1.0,
-       "avg_R": 2.258,
-       "avg_trade_%": 9.05,
+       "avg_R": 1.553,
+       "avg_trade_%": 8.42,
        "profit_factor": null,
        "hit_target": 0.0,
        "hit_stop": 0.0
       },
       "all_candidates": {
-       "trades": 5,
-       "win_rate": 0.4,
-       "avg_R": 0.065,
-       "avg_trade_%": -0.85,
-       "profit_factor": 1.12,
-       "hit_target": 0.0,
-       "hit_stop": 0.4
+       "trades": 79,
+       "win_rate": 0.354,
+       "avg_R": 0.231,
+       "avg_trade_%": 0.62,
+       "profit_factor": 1.34,
+       "hit_target": 0.266,
+       "hit_stop": 0.633
       },
       "picks_target_resistance": {
-       "trades": 1,
+       "trades": 3,
        "win_rate": 1.0,
-       "avg_R": 2.258,
-       "avg_trade_%": 9.05,
+       "avg_R": 1.553,
+       "avg_trade_%": 8.42,
        "profit_factor": null,
        "hit_target": 0.0,
        "hit_stop": 0.0
@@ -1131,47 +1161,47 @@
      },
      "2026": {
       "rule": {
-       "min_confirmations": 0,
-       "min_prob": 0.4,
+       "min_confirmations": 4,
+       "min_prob": 0,
        "target_R": 3.0
       },
       "picks": {
-       "trades": 7,
-       "win_rate": 0.0,
-       "avg_R": -1.011,
-       "avg_trade_%": -8.21,
-       "profit_factor": 0.0,
+       "trades": 26,
+       "win_rate": 0.038,
+       "avg_R": -0.978,
+       "avg_trade_%": -6.24,
+       "profit_factor": 0.03,
        "hit_target": 0.0,
-       "hit_stop": 0.857
+       "hit_stop": 0.923
       },
       "all_candidates": {
-       "trades": 8,
-       "win_rate": 0.0,
-       "avg_R": -0.92,
-       "avg_trade_%": -7.46,
-       "profit_factor": 0.0,
+       "trades": 48,
+       "win_rate": 0.042,
+       "avg_R": -1.011,
+       "avg_trade_%": -4.45,
+       "profit_factor": 0.03,
        "hit_target": 0.0,
-       "hit_stop": 0.75
+       "hit_stop": 0.938
       },
       "picks_target_resistance": {
-       "trades": 7,
-       "win_rate": 0.0,
-       "avg_R": -1.011,
-       "avg_trade_%": -8.21,
-       "profit_factor": 0.0,
+       "trades": 26,
+       "win_rate": 0.038,
+       "avg_R": -0.978,
+       "avg_trade_%": -6.24,
+       "profit_factor": 0.03,
        "hit_target": 0.0,
-       "hit_stop": 0.857
+       "hit_stop": 0.923
       }
      }
     },
     "total": {
-     "trades": 14,
-     "win_rate": 0.071,
-     "avg_R": -0.793,
-     "avg_trade_%": -4.94,
-     "profit_factor": 0.17,
-     "hit_target": 0.0,
-     "hit_stop": 0.857
+     "trades": 48,
+     "win_rate": 0.188,
+     "avg_R": -0.502,
+     "avg_trade_%": -3.19,
+     "profit_factor": 0.41,
+     "hit_target": 0.062,
+     "hit_stop": 0.792
     },
     "years_profitable": 1
    },
@@ -1179,48 +1209,45 @@
     "by_year": {
      "2023": {
       "rule": {
-       "min_confirmations": 0,
+       "min_confirmations": 2,
        "min_prob": 0.6,
        "target_R": 3.0
       },
       "picks": {
-       "trades": 1,
-       "win_rate": 0.0,
-       "avg_R": -1.027,
-       "avg_trade_%": -3.75,
-       "profit_factor": 0.0,
-       "hit_target": 0.0,
-       "hit_stop": 1.0
+       "trades": 7,
+       "win_rate": 0.429,
+       "avg_R": 0.431,
+       "avg_trade_%": 0.92,
+       "profit_factor": 1.73,
+       "hit_target": 0.286,
+       "hit_stop": 0.571
       },
       "all_candidates": {
-       "trades": 7,
-       "win_rate": 0.143,
-       "avg_R": -0.463,
-       "avg_trade_%": -2.15,
-       "profit_factor": 0.48,
-       "hit_target": 0.143,
-       "hit_stop": 0.857
+       "trades": 62,
+       "win_rate": 0.323,
+       "avg_R": 0.008,
+       "avg_trade_%": -0.05,
+       "profit_factor": 1.01,
+       "hit_target": 0.21,
+       "hit_stop": 0.661
       },
       "picks_target_resistance": {
-       "trades": 1,
-       "win_rate": 0.0,
-       "avg_R": -1.027,
-       "avg_trade_%": -3.75,
-       "profit_factor": 0.0,
-       "hit_target": 0.0,
-       "hit_stop": 1.0
+       "trades": 7,
+       "win_rate": 0.429,
+       "avg_R": 0.671,
+       "avg_trade_%": 1.46,
+       "profit_factor": 2.13,
+       "hit_target": 0.143,
+       "hit_stop": 0.571
       }
      },
      "2024": {
       "rule": {
        "min_confirmations": 0,
-       "min_prob": 0.6,
+       "min_prob": 0.5,
        "target_R": 3.0
       },
       "picks": {
-       "trades": 0
-      },
-      "all_candidates": {
        "trades": 2,
        "win_rate": 0.0,
        "avg_R": -1.064,
@@ -1229,13 +1256,28 @@
        "hit_target": 0.0,
        "hit_stop": 1.0
       },
+      "all_candidates": {
+       "trades": 93,
+       "win_rate": 0.14,
+       "avg_R": -0.574,
+       "avg_trade_%": -1.64,
+       "profit_factor": 0.39,
+       "hit_target": 0.118,
+       "hit_stop": 0.86
+      },
       "picks_target_resistance": {
-       "trades": 0
+       "trades": 2,
+       "win_rate": 0.0,
+       "avg_R": -1.064,
+       "avg_trade_%": -4.15,
+       "profit_factor": 0.0,
+       "hit_target": 0.0,
+       "hit_stop": 1.0
       }
      },
      "2025": {
       "rule": {
-       "min_confirmations": 4,
+       "min_confirmations": 0,
        "min_prob": 0.5,
        "target_R": 3.0
       },
@@ -1243,13 +1285,13 @@
        "trades": 0
       },
       "all_candidates": {
-       "trades": 9,
-       "win_rate": 0.556,
-       "avg_R": 0.285,
-       "avg_trade_%": 0.95,
-       "profit_factor": 1.67,
-       "hit_target": 0.0,
-       "hit_stop": 0.333
+       "trades": 109,
+       "win_rate": 0.394,
+       "avg_R": 0.296,
+       "avg_trade_%": 0.87,
+       "profit_factor": 1.47,
+       "hit_target": 0.257,
+       "hit_stop": 0.578
       },
       "picks_target_resistance": {
        "trades": 0
@@ -1257,49 +1299,49 @@
      },
      "2026": {
       "rule": {
-       "min_confirmations": 0,
-       "min_prob": 0.5,
+       "min_confirmations": 6,
+       "min_prob": 0,
        "target_R": 3.0
       },
       "picks": {
-       "trades": 5,
-       "win_rate": 0.2,
-       "avg_R": -0.62,
-       "avg_trade_%": -7.49,
-       "profit_factor": 0.27,
-       "hit_target": 0.0,
-       "hit_stop": 0.8
-      },
-      "all_candidates": {
        "trades": 11,
        "win_rate": 0.091,
-       "avg_R": -0.779,
-       "avg_trade_%": -6.05,
+       "avg_R": -0.787,
+       "avg_trade_%": -6.57,
        "profit_factor": 0.12,
        "hit_target": 0.0,
-       "hit_stop": 0.727
+       "hit_stop": 0.818
+      },
+      "all_candidates": {
+       "trades": 55,
+       "win_rate": 0.073,
+       "avg_R": -0.898,
+       "avg_trade_%": -4.01,
+       "profit_factor": 0.1,
+       "hit_target": 0.018,
+       "hit_stop": 0.909
       },
       "picks_target_resistance": {
-       "trades": 5,
-       "win_rate": 0.2,
-       "avg_R": -0.62,
-       "avg_trade_%": -7.49,
-       "profit_factor": 0.27,
+       "trades": 11,
+       "win_rate": 0.091,
+       "avg_R": -0.787,
+       "avg_trade_%": -6.57,
+       "profit_factor": 0.12,
        "hit_target": 0.0,
-       "hit_stop": 0.8
+       "hit_stop": 0.818
       }
      }
     },
     "total": {
-     "trades": 6,
-     "win_rate": 0.167,
-     "avg_R": -0.688,
-     "avg_trade_%": -6.86,
-     "profit_factor": 0.22,
-     "hit_target": 0.0,
-     "hit_stop": 0.833
+     "trades": 20,
+     "win_rate": 0.2,
+     "avg_R": -0.389,
+     "avg_trade_%": -3.71,
+     "profit_factor": 0.52,
+     "hit_target": 0.1,
+     "hit_stop": 0.75
     },
-    "years_profitable": 0
+    "years_profitable": 1
    },
    "near_support_15_no_ma50": {
     "by_year": {
@@ -2591,33 +2633,33 @@
   "train_periods": 4364,
   "test_periods": 2951,
   "recommend_rule": {
-   "min_confirmations": 6,
+   "min_confirmations": 5,
    "min_prob": 0.3,
-   "ma50_gate": 0.0,
+   "ma50_gate": null,
    "quarter_first_month": false
   },
   "recommend_test": {
    "rule": {
-    "min_confirmations": 6,
+    "min_confirmations": 5,
     "min_prob": 0.3,
-    "ma50_gate": 0.0,
+    "ma50_gate": null,
     "quarter_first_month": false
    },
    "with_rule": {
-    "signals": 20,
-    "completed": 0.6,
-    "avg_move_to_close_%": 0.84,
-    "median_move_%": 0.85
+    "signals": 166,
+    "completed": 0.271,
+    "avg_move_to_close_%": -0.71,
+    "median_move_%": -0.77
    },
    "without_quarter_gate": {
     "rule": {
-     "min_confirmations": 6,
+     "min_confirmations": 5,
      "min_prob": 0.3
     },
-    "signals": 20,
-    "completed": 0.6,
-    "avg_move_to_close_%": 0.84,
-    "median_move_%": 0.85
+    "signals": 166,
+    "completed": 0.271,
+    "avg_move_to_close_%": -0.71,
+    "median_move_%": -0.77
    },
    "all_mid_quarter_first_month": {
     "signals": 666,
@@ -2626,10 +2668,10 @@
     "median_move_%": -0.38
    },
    "all_mid_above_ma50": {
-    "signals": 625,
-    "completed": 0.173,
-    "avg_move_to_close_%": 0.15,
-    "median_move_%": 0.1
+    "signals": 2458,
+    "completed": 0.094,
+    "avg_move_to_close_%": -0.17,
+    "median_move_%": -0.22
    },
    "all_mid_period_eligible": {
     "signals": 2458,
@@ -2649,48 +2691,48 @@
    },
    "by_confirmations": {
     "0": {
-     "signals": 625,
-     "completed": 0.173,
-     "avg_move_to_close_%": 0.15,
-     "median_move_%": 0.1
+     "signals": 2458,
+     "completed": 0.094,
+     "avg_move_to_close_%": -0.17,
+     "median_move_%": -0.22
     },
     "1": {
-     "signals": 579,
-     "completed": 0.187,
-     "avg_move_to_close_%": 0.18,
-     "median_move_%": 0.18
+     "signals": 2206,
+     "completed": 0.102,
+     "avg_move_to_close_%": -0.23,
+     "median_move_%": -0.24
     },
     "2": {
-     "signals": 468,
-     "completed": 0.201,
-     "avg_move_to_close_%": 0.12,
-     "median_move_%": 0.18
+     "signals": 1602,
+     "completed": 0.123,
+     "avg_move_to_close_%": -0.37,
+     "median_move_%": -0.35
     },
     "3": {
-     "signals": 339,
-     "completed": 0.218,
-     "avg_move_to_close_%": 0.05,
-     "median_move_%": 0.06
+     "signals": 1088,
+     "completed": 0.138,
+     "avg_move_to_close_%": -0.49,
+     "median_move_%": -0.48
     },
     "4": {
-     "signals": 242,
-     "completed": 0.24,
-     "avg_move_to_close_%": -0.05,
-     "median_move_%": 0.02
+     "signals": 772,
+     "completed": 0.153,
+     "avg_move_to_close_%": -0.66,
+     "median_move_%": -0.61
     },
     "5": {
-     "signals": 134,
-     "completed": 0.276,
-     "avg_move_to_close_%": 0.07,
-     "median_move_%": -0.03
+     "signals": 438,
+     "completed": 0.176,
+     "avg_move_to_close_%": -0.6,
+     "median_move_%": -0.62
     }
    }
   },
   "trade_rule": {
-   "min_confirmations": 1,
-   "min_prob": 0,
+   "min_confirmations": 3,
+   "min_prob": 0.3,
    "target_R": 3.0,
-   "ma50_gate": 0.0,
+   "ma50_gate": null,
    "quarter_first_month": false,
    "nifty_above_200dma": true,
    "support_zone": 0.25,
@@ -2728,10 +2770,10 @@
   },
   "trade_test": {
    "rule": {
-    "min_confirmations": 1,
-    "min_prob": 0,
+    "min_confirmations": 3,
+    "min_prob": 0.3,
     "target_R": 3.0,
-    "ma50_gate": 0.0,
+    "ma50_gate": null,
     "quarter_first_month": false,
     "nifty_above_200dma": true,
     "support_zone": 0.25,
@@ -2740,40 +2782,40 @@
     "cost": 0.001
    },
    "trade_rule": {
-    "trades": 4,
-    "win_rate": 0.75,
-    "avg_R": 0.247,
-    "avg_trade_%": 1.02,
-    "profit_factor": 1.9,
+    "trades": 11,
+    "win_rate": 0.273,
+    "avg_R": -0.485,
+    "avg_trade_%": -1.41,
+    "profit_factor": 0.37,
     "hit_target": 0.0,
-    "hit_stop": 0.25
+    "hit_stop": 0.727
    },
    "completion_rule_same_exits": {
-    "trades": 20,
-    "win_rate": 0.35,
-    "avg_R": -0.27,
-    "avg_trade_%": -0.23,
+    "trades": 166,
+    "win_rate": 0.325,
+    "avg_R": -0.269,
+    "avg_trade_%": -0.7,
     "profit_factor": 0.58,
-    "hit_target": 0.0,
-    "hit_stop": 0.5
+    "hit_target": 0.048,
+    "hit_stop": 0.578
    },
    "all_candidates_same_exits": {
-    "trades": 621,
-    "win_rate": 0.351,
-    "avg_R": -0.007,
-    "avg_trade_%": -0.01,
-    "profit_factor": 0.99,
-    "hit_target": 0.177,
-    "hit_stop": 0.593
+    "trades": 2449,
+    "win_rate": 0.307,
+    "avg_R": -0.09,
+    "avg_trade_%": -0.21,
+    "profit_factor": 0.89,
+    "hit_target": 0.183,
+    "hit_stop": 0.652
    },
    "train": {
-    "trades": 11,
-    "win_rate": 0.364,
-    "avg_R": 0.011,
-    "avg_trade_%": 0.05,
-    "profit_factor": 1.01,
-    "hit_target": 0.182,
-    "hit_stop": 0.545
+    "trades": 32,
+    "win_rate": 0.469,
+    "avg_R": 0.475,
+    "avg_trade_%": 1.1,
+    "profit_factor": 2.06,
+    "hit_target": 0.188,
+    "hit_stop": 0.312
    }
   },
   "test": {
@@ -3411,197 +3453,209 @@
     "by_year": {
      "2025": {
       "rule": {
-       "min_confirmations": 4,
-       "min_prob": 0.5,
-       "target_R": 3.0
-      },
-      "picks": {
-       "trades": 24,
-       "win_rate": 0.25,
-       "avg_R": -0.382,
-       "avg_trade_%": -0.49,
-       "profit_factor": 0.48,
-       "hit_target": 0.042,
-       "hit_stop": 0.583
-      },
-      "all_candidates": {
-       "trades": 502,
-       "win_rate": 0.325,
-       "avg_R": -0.031,
-       "avg_trade_%": -0.02,
-       "profit_factor": 0.96,
-       "hit_target": 0.183,
-       "hit_stop": 0.602
-      }
-     },
-     "2026": {
-      "rule": {
-       "min_confirmations": 6,
+       "min_confirmations": 1,
        "min_prob": 0,
        "target_R": 3.0
       },
       "picks": {
-       "trades": 6,
-       "win_rate": 0.333,
-       "avg_R": -0.366,
-       "avg_trade_%": -1.84,
-       "profit_factor": 0.39,
-       "hit_target": 0.0,
-       "hit_stop": 0.5
+       "trades": 1090,
+       "win_rate": 0.339,
+       "avg_R": 0.193,
+       "avg_trade_%": 0.26,
+       "profit_factor": 1.27,
+       "hit_target": 0.187,
+       "hit_stop": 0.595
       },
       "all_candidates": {
-       "trades": 90,
-       "win_rate": 0.311,
-       "avg_R": 0.053,
-       "avg_trade_%": -0.3,
-       "profit_factor": 1.07,
-       "hit_target": 0.244,
-       "hit_stop": 0.656
+       "trades": 1204,
+       "win_rate": 0.331,
+       "avg_R": 0.198,
+       "avg_trade_%": 0.25,
+       "profit_factor": 1.27,
+       "hit_target": 0.192,
+       "hit_stop": 0.606
+      }
+     },
+     "2026": {
+      "rule": {
+       "min_confirmations": 1,
+       "min_prob": 0,
+       "target_R": 3.0
+      },
+      "picks": {
+       "trades": 326,
+       "win_rate": 0.248,
+       "avg_R": -0.22,
+       "avg_trade_%": -0.49,
+       "profit_factor": 0.74,
+       "hit_target": 0.187,
+       "hit_stop": 0.727
+      },
+      "all_candidates": {
+       "trades": 378,
+       "win_rate": 0.257,
+       "avg_R": -0.195,
+       "avg_trade_%": -0.43,
+       "profit_factor": 0.77,
+       "hit_target": 0.198,
+       "hit_stop": 0.722
       }
      }
     },
     "total": {
-     "trades": 30,
-     "win_rate": 0.267,
-     "avg_R": -0.379,
-     "avg_trade_%": -0.76,
-     "profit_factor": 0.46,
-     "hit_target": 0.033,
-     "hit_stop": 0.567
+     "trades": 1416,
+     "win_rate": 0.318,
+     "avg_R": 0.098,
+     "avg_trade_%": 0.09,
+     "profit_factor": 1.13,
+     "hit_target": 0.187,
+     "hit_stop": 0.626
     },
-    "years_profitable": 0
+    "years_profitable": 1
    },
    "without_nifty_filter": {
     "by_year": {
      "2025": {
       "rule": {
-       "min_confirmations": 4,
-       "min_prob": 0.5,
-       "target_R": 3.0
-      },
-      "picks": {
-       "trades": 27,
-       "win_rate": 0.296,
-       "avg_R": -0.307,
-       "avg_trade_%": -0.21,
-       "profit_factor": 0.56,
-       "hit_target": 0.037,
-       "hit_stop": 0.556
-      },
-      "all_candidates": {
-       "trades": 635,
-       "win_rate": 0.345,
-       "avg_R": -0.003,
-       "avg_trade_%": 0.13,
-       "profit_factor": 1.0,
-       "hit_target": 0.187,
-       "hit_stop": 0.587
-      }
-     },
-     "2026": {
-      "rule": {
-       "min_confirmations": 5,
+       "min_confirmations": 1,
        "min_prob": 0,
        "target_R": 3.0
       },
       "picks": {
-       "trades": 122,
-       "win_rate": 0.393,
-       "avg_R": -0.074,
-       "avg_trade_%": -0.05,
-       "profit_factor": 0.87,
-       "hit_target": 0.066,
-       "hit_stop": 0.484
+       "trades": 1904,
+       "win_rate": 0.388,
+       "avg_R": 0.299,
+       "avg_trade_%": 0.55,
+       "profit_factor": 1.46,
+       "hit_target": 0.197,
+       "hit_stop": 0.528
       },
       "all_candidates": {
-       "trades": 555,
-       "win_rate": 0.332,
-       "avg_R": -0.05,
-       "avg_trade_%": -0.1,
-       "profit_factor": 0.93,
-       "hit_target": 0.177,
-       "hit_stop": 0.614
+       "trades": 2070,
+       "win_rate": 0.382,
+       "avg_R": 0.296,
+       "avg_trade_%": 0.52,
+       "profit_factor": 1.44,
+       "hit_target": 0.204,
+       "hit_stop": 0.539
+      }
+     },
+     "2026": {
+      "rule": {
+       "min_confirmations": 1,
+       "min_prob": 0,
+       "target_R": 3.0
+      },
+      "picks": {
+       "trades": 1996,
+       "win_rate": 0.296,
+       "avg_R": -0.16,
+       "avg_trade_%": -0.33,
+       "profit_factor": 0.8,
+       "hit_target": 0.174,
+       "hit_stop": 0.662
+      },
+      "all_candidates": {
+       "trades": 2219,
+       "win_rate": 0.295,
+       "avg_R": -0.157,
+       "avg_trade_%": -0.31,
+       "profit_factor": 0.81,
+       "hit_target": 0.181,
+       "hit_stop": 0.667
       }
      }
     },
     "total": {
-     "trades": 149,
-     "win_rate": 0.376,
-     "avg_R": -0.116,
-     "avg_trade_%": -0.08,
-     "profit_factor": 0.8,
-     "hit_target": 0.06,
-     "hit_stop": 0.497
+     "trades": 3900,
+     "win_rate": 0.341,
+     "avg_R": 0.064,
+     "avg_trade_%": 0.1,
+     "profit_factor": 1.09,
+     "hit_target": 0.185,
+     "hit_stop": 0.597
     },
-    "years_profitable": 0
+    "years_profitable": 1
    },
    "near_support_15": {
     "by_year": {
      "2025": {
       "rule": {
-       "min_confirmations": 3,
-       "min_prob": 0.4,
-       "target_R": 2.0
+       "min_confirmations": 0,
+       "min_prob": 0,
+       "target_R": 3.0
       },
       "picks": {
-       "trades": 1,
-       "win_rate": 1.0,
-       "avg_R": 1.957,
-       "avg_trade_%": 4.53,
-       "profit_factor": null,
-       "hit_target": 1.0,
-       "hit_stop": 0.0
+       "trades": 114,
+       "win_rate": 0.386,
+       "avg_R": 0.14,
+       "avg_trade_%": 0.07,
+       "profit_factor": 1.23,
+       "hit_target": 0.202,
+       "hit_stop": 0.526
       },
       "all_candidates": {
-       "trades": 4,
-       "win_rate": 0.75,
-       "avg_R": 0.921,
-       "avg_trade_%": 1.31,
-       "profit_factor": 5.69,
-       "hit_target": 0.5,
-       "hit_stop": 0.0
+       "trades": 114,
+       "win_rate": 0.386,
+       "avg_R": 0.14,
+       "avg_trade_%": 0.07,
+       "profit_factor": 1.23,
+       "hit_target": 0.202,
+       "hit_stop": 0.526
       },
       "picks_target_resistance": {
-       "trades": 1,
-       "win_rate": 1.0,
-       "avg_R": 1.626,
-       "avg_trade_%": 3.77,
-       "profit_factor": null,
+       "trades": 114,
+       "win_rate": 0.368,
+       "avg_R": 0.254,
+       "avg_trade_%": 0.2,
+       "profit_factor": 1.41,
        "hit_target": 0.0,
-       "hit_stop": 0.0
+       "hit_stop": 0.526
       }
      },
      "2026": {
       "rule": {
-       "min_confirmations": 3,
-       "min_prob": 0.4,
-       "target_R": 2.0
+       "min_confirmations": 0,
+       "min_prob": 0.3,
+       "target_R": 3.0
       },
       "picks": {
-       "trades": 0
+       "trades": 6,
+       "win_rate": 0.167,
+       "avg_R": -0.65,
+       "avg_trade_%": -2.15,
+       "profit_factor": 0.26,
+       "hit_target": 0.0,
+       "hit_stop": 0.833
       },
       "all_candidates": {
-       "trades": 1,
-       "win_rate": 1.0,
-       "avg_R": 0.322,
-       "avg_trade_%": 1.11,
-       "profit_factor": null,
-       "hit_target": 0.0,
-       "hit_stop": 0.0
+       "trades": 90,
+       "win_rate": 0.256,
+       "avg_R": -0.194,
+       "avg_trade_%": -0.34,
+       "profit_factor": 0.77,
+       "hit_target": 0.2,
+       "hit_stop": 0.744
       },
       "picks_target_resistance": {
-       "trades": 0
+       "trades": 6,
+       "win_rate": 0.167,
+       "avg_R": -0.65,
+       "avg_trade_%": -2.15,
+       "profit_factor": 0.26,
+       "hit_target": 0.0,
+       "hit_stop": 0.833
       }
      }
     },
     "total": {
-     "trades": 1,
-     "win_rate": 1.0,
-     "avg_R": 1.957,
-     "avg_trade_%": 4.53,
-     "profit_factor": null,
-     "hit_target": 1.0,
-     "hit_stop": 0.0
+     "trades": 120,
+     "win_rate": 0.375,
+     "avg_R": 0.101,
+     "avg_trade_%": -0.05,
+     "profit_factor": 1.16,
+     "hit_target": 0.192,
+     "hit_stop": 0.542
     },
     "years_profitable": 1
    },
@@ -3609,151 +3663,163 @@
     "by_year": {
      "2025": {
       "rule": {
-       "min_confirmations": 3,
-       "min_prob": 0.4,
-       "target_R": 2.0
-      },
-      "picks": {
-       "trades": 2,
-       "win_rate": 0.5,
-       "avg_R": 0.453,
-       "avg_trade_%": 1.24,
-       "profit_factor": 1.86,
-       "hit_target": 0.5,
-       "hit_stop": 0.5
-      },
-      "all_candidates": {
-       "trades": 7,
-       "win_rate": 0.714,
-       "avg_R": 0.672,
-       "avg_trade_%": 0.9,
-       "profit_factor": 3.56,
-       "hit_target": 0.429,
-       "hit_stop": 0.143
-      },
-      "picks_target_resistance": {
-       "trades": 2,
-       "win_rate": 0.5,
-       "avg_R": 0.287,
-       "avg_trade_%": 0.85,
-       "profit_factor": 1.55,
-       "hit_target": 0.0,
-       "hit_stop": 0.5
-      }
-     },
-     "2026": {
-      "rule": {
-       "min_confirmations": 3,
+       "min_confirmations": 0,
        "min_prob": 0,
        "target_R": 3.0
       },
       "picks": {
-       "trades": 1,
-       "win_rate": 1.0,
-       "avg_R": 0.322,
-       "avg_trade_%": 1.11,
-       "profit_factor": null,
-       "hit_target": 0.0,
-       "hit_stop": 0.0
+       "trades": 180,
+       "win_rate": 0.356,
+       "avg_R": 0.032,
+       "avg_trade_%": -0.06,
+       "profit_factor": 1.05,
+       "hit_target": 0.189,
+       "hit_stop": 0.544
       },
       "all_candidates": {
-       "trades": 2,
-       "win_rate": 0.5,
-       "avg_R": -0.389,
-       "avg_trade_%": 0.01,
-       "profit_factor": 0.29,
-       "hit_target": 0.0,
-       "hit_stop": 0.5
+       "trades": 180,
+       "win_rate": 0.356,
+       "avg_R": 0.032,
+       "avg_trade_%": -0.06,
+       "profit_factor": 1.05,
+       "hit_target": 0.189,
+       "hit_stop": 0.544
       },
       "picks_target_resistance": {
-       "trades": 1,
-       "win_rate": 1.0,
-       "avg_R": 0.322,
-       "avg_trade_%": 1.11,
-       "profit_factor": null,
+       "trades": 180,
+       "win_rate": 0.333,
+       "avg_R": 0.128,
+       "avg_trade_%": 0.04,
+       "profit_factor": 1.19,
        "hit_target": 0.0,
-       "hit_stop": 0.0
-      }
-     }
-    },
-    "total": {
-     "trades": 3,
-     "win_rate": 0.667,
-     "avg_R": 0.409,
-     "avg_trade_%": 1.2,
-     "profit_factor": 2.17,
-     "hit_target": 0.333,
-     "hit_stop": 0.333
-    },
-    "years_profitable": 2
-   },
-   "near_support_35": {
-    "by_year": {
-     "2025": {
-      "rule": {
-       "min_confirmations": 2,
-       "min_prob": 0,
-       "target_R": 1.0
-      },
-      "picks": {
-       "trades": 24,
-       "win_rate": 0.458,
-       "avg_R": -0.099,
-       "avg_trade_%": -0.26,
-       "profit_factor": 0.81,
-       "hit_target": 0.375,
-       "hit_stop": 0.417
-      },
-      "all_candidates": {
-       "trades": 31,
-       "win_rate": 0.516,
-       "avg_R": 0.009,
-       "avg_trade_%": -0.1,
-       "profit_factor": 1.02,
-       "hit_target": 0.452,
-       "hit_stop": 0.387
-      },
-      "picks_target_resistance": {
-       "trades": 24,
-       "win_rate": 0.375,
-       "avg_R": 0.525,
-       "avg_trade_%": 0.25,
-       "profit_factor": 1.89,
-       "hit_target": 0.0,
-       "hit_stop": 0.458
+       "hit_stop": 0.556
       }
      },
      "2026": {
       "rule": {
        "min_confirmations": 0,
-       "min_prob": 0.3,
-       "target_R": 1.0
+       "min_prob": 0,
+       "target_R": 3.0
       },
       "picks": {
-       "trades": 0
+       "trades": 115,
+       "win_rate": 0.243,
+       "avg_R": -0.257,
+       "avg_trade_%": -0.39,
+       "profit_factor": 0.7,
+       "hit_target": 0.174,
+       "hit_stop": 0.757
       },
       "all_candidates": {
-       "trades": 4,
-       "win_rate": 1.0,
-       "avg_R": 0.756,
-       "avg_trade_%": 0.95,
-       "profit_factor": null,
-       "hit_target": 0.75,
-       "hit_stop": 0.0
+       "trades": 115,
+       "win_rate": 0.243,
+       "avg_R": -0.257,
+       "avg_trade_%": -0.39,
+       "profit_factor": 0.7,
+       "hit_target": 0.174,
+       "hit_stop": 0.757
       },
       "picks_target_resistance": {
-       "trades": 0
+       "trades": 115,
+       "win_rate": 0.217,
+       "avg_R": -0.023,
+       "avg_trade_%": -0.13,
+       "profit_factor": 0.97,
+       "hit_target": 0.009,
+       "hit_stop": 0.783
       }
      }
     },
     "total": {
-     "trades": 24,
-     "win_rate": 0.458,
-     "avg_R": -0.099,
-     "avg_trade_%": -0.26,
-     "profit_factor": 0.81,
-     "hit_target": 0.375,
-     "hit_stop": 0.417
+     "trades": 295,
+     "win_rate": 0.312,
+     "avg_R": -0.081,
+     "avg_trade_%": -0.19,
+     "profit_factor": 0.89,
+     "hit_target": 0.183,
+     "hit_stop": 0.627
+    },
+    "years_profitable": 1
+   },
+   "near_support_35": {
+    "by_year": {
+     "2025": {
+      "rule": {
+       "min_confirmations": 0,
+       "min_prob": 0,
+       "target_R": 3.0
+      },
+      "picks": {
+       "trades": 283,
+       "win_rate": 0.353,
+       "avg_R": -0.008,
+       "avg_trade_%": -0.08,
+       "profit_factor": 0.99,
+       "hit_target": 0.187,
+       "hit_stop": 0.565
+      },
+      "all_candidates": {
+       "trades": 283,
+       "win_rate": 0.353,
+       "avg_R": -0.008,
+       "avg_trade_%": -0.08,
+       "profit_factor": 0.99,
+       "hit_target": 0.187,
+       "hit_stop": 0.565
+      },
+      "picks_target_resistance": {
+       "trades": 283,
+       "win_rate": 0.332,
+       "avg_R": 0.142,
+       "avg_trade_%": 0.07,
+       "profit_factor": 1.2,
+       "hit_target": 0.0,
+       "hit_stop": 0.58
+      }
+     },
+     "2026": {
+      "rule": {
+       "min_confirmations": 3,
+       "min_prob": 0.3,
+       "target_R": 3.0
+      },
+      "picks": {
+       "trades": 10,
+       "win_rate": 0.2,
+       "avg_R": -0.414,
+       "avg_trade_%": -1.71,
+       "profit_factor": 0.51,
+       "hit_target": 0.1,
+       "hit_stop": 0.8
+      },
+      "all_candidates": {
+       "trades": 142,
+       "win_rate": 0.232,
+       "avg_R": -0.295,
+       "avg_trade_%": -0.49,
+       "profit_factor": 0.66,
+       "hit_target": 0.169,
+       "hit_stop": 0.768
+      },
+      "picks_target_resistance": {
+       "trades": 10,
+       "win_rate": 0.2,
+       "avg_R": 0.053,
+       "avg_trade_%": -1.24,
+       "profit_factor": 1.06,
+       "hit_target": 0.0,
+       "hit_stop": 0.8
+      }
+     }
+    },
+    "total": {
+     "trades": 293,
+     "win_rate": 0.348,
+     "avg_R": -0.022,
+     "avg_trade_%": -0.13,
+     "profit_factor": 0.97,
+     "hit_target": 0.184,
+     "hit_stop": 0.573
     },
     "years_profitable": 0
    },
@@ -4347,33 +4413,33 @@
   "train_periods": 21398,
   "test_periods": 13132,
   "recommend_rule": {
-   "min_confirmations": 0,
-   "min_prob": 0.3,
-   "ma50_gate": 0.0,
+   "min_confirmations": 5,
+   "min_prob": 0,
+   "ma50_gate": null,
    "quarter_first_month": true
   },
   "recommend_test": {
    "rule": {
-    "min_confirmations": 0,
-    "min_prob": 0.3,
-    "ma50_gate": 0.0,
+    "min_confirmations": 5,
+    "min_prob": 0,
+    "ma50_gate": null,
     "quarter_first_month": true
    },
    "with_rule": {
-    "signals": 32,
-    "completed": 0.5,
-    "avg_move_to_close_%": -0.08,
-    "median_move_%": 0.08
+    "signals": 455,
+    "completed": 0.187,
+    "avg_move_to_close_%": 0.05,
+    "median_move_%": 0.0
    },
    "without_quarter_gate": {
     "rule": {
-     "min_confirmations": 6,
+     "min_confirmations": 5,
      "min_prob": 0
     },
-    "signals": 232,
-    "completed": 0.289,
-    "avg_move_to_close_%": 0.02,
-    "median_move_%": -0.03
+    "signals": 1552,
+    "completed": 0.171,
+    "avg_move_to_close_%": 0.03,
+    "median_move_%": -0.02
    },
    "all_mid_quarter_first_month": {
     "signals": 3560,
@@ -4382,10 +4448,10 @@
     "median_move_%": 0.04
    },
    "all_mid_above_ma50": {
-    "signals": 4183,
-    "completed": 0.082,
-    "avg_move_to_close_%": 0.02,
-    "median_move_%": 0.01
+    "signals": 11208,
+    "completed": 0.063,
+    "avg_move_to_close_%": 0.07,
+    "median_move_%": 0.03
    },
    "all_mid_period_eligible": {
     "signals": 11208,
@@ -4405,48 +4471,48 @@
    },
    "by_confirmations": {
     "0": {
-     "signals": 4183,
-     "completed": 0.082,
-     "avg_move_to_close_%": 0.02,
-     "median_move_%": 0.01
+     "signals": 11208,
+     "completed": 0.063,
+     "avg_move_to_close_%": 0.07,
+     "median_move_%": 0.03
     },
     "1": {
-     "signals": 4003,
-     "completed": 0.085,
-     "avg_move_to_close_%": 0.02,
-     "median_move_%": 0.02
+     "signals": 10004,
+     "completed": 0.069,
+     "avg_move_to_close_%": 0.08,
+     "median_move_%": 0.03
     },
     "2": {
-     "signals": 2713,
-     "completed": 0.111,
-     "avg_move_to_close_%": 0.03,
-     "median_move_%": 0.02
+     "signals": 6450,
+     "completed": 0.095,
+     "avg_move_to_close_%": 0.08,
+     "median_move_%": 0.03
     },
     "3": {
-     "signals": 2004,
-     "completed": 0.126,
-     "avg_move_to_close_%": 0.03,
+     "signals": 4747,
+     "completed": 0.109,
+     "avg_move_to_close_%": 0.08,
      "median_move_%": 0.01
     },
     "4": {
-     "signals": 1389,
-     "completed": 0.145,
-     "avg_move_to_close_%": 0.02,
-     "median_move_%": 0.0
+     "signals": 3190,
+     "completed": 0.124,
+     "avg_move_to_close_%": 0.07,
+     "median_move_%": 0.01
     },
     "5": {
-     "signals": 746,
-     "completed": 0.2,
-     "avg_move_to_close_%": -0.0,
-     "median_move_%": -0.01
+     "signals": 1552,
+     "completed": 0.171,
+     "avg_move_to_close_%": 0.03,
+     "median_move_%": -0.02
     }
    }
   },
   "trade_rule": {
-   "min_confirmations": 3,
-   "min_prob": 0.4,
-   "target_R": 2.0,
-   "ma50_gate": 0.0,
+   "min_confirmations": 0,
+   "min_prob": 0,
+   "target_R": 1.0,
+   "ma50_gate": null,
    "quarter_first_month": true,
    "nifty_above_200dma": true,
    "support_zone": 0.25,
@@ -4484,10 +4550,10 @@
   },
   "trade_test": {
    "rule": {
-    "min_confirmations": 3,
-    "min_prob": 0.4,
-    "target_R": 2.0,
-    "ma50_gate": 0.0,
+    "min_confirmations": 0,
+    "min_prob": 0,
+    "target_R": 1.0,
+    "ma50_gate": null,
     "quarter_first_month": true,
     "nifty_above_200dma": true,
     "support_zone": 0.25,
@@ -4496,28 +4562,40 @@
     "cost": 0.001
    },
    "trade_rule": {
-    "trades": 0
+    "trades": 268,
+    "win_rate": 0.295,
+    "avg_R": -0.744,
+    "avg_trade_%": -0.43,
+    "profit_factor": 0.4,
+    "hit_target": 0.291,
+    "hit_stop": 0.698
    },
    "completion_rule_same_exits": {
-    "trades": 32,
-    "win_rate": 0.375,
-    "avg_R": -0.252,
-    "avg_trade_%": 0.08,
-    "profit_factor": 0.75,
-    "hit_target": 0.375,
-    "hit_stop": 0.625
+    "trades": 455,
+    "win_rate": 0.578,
+    "avg_R": 0.154,
+    "avg_trade_%": 0.28,
+    "profit_factor": 1.25,
+    "hit_target": 0.567,
+    "hit_stop": 0.411
    },
    "all_candidates_same_exits": {
-    "trades": 1117,
-    "win_rate": 0.342,
-    "avg_R": -0.429,
-    "avg_trade_%": -0.14,
-    "profit_factor": 0.65,
-    "hit_target": 0.324,
-    "hit_stop": 0.654
+    "trades": 3560,
+    "win_rate": 0.442,
+    "avg_R": -0.257,
+    "avg_trade_%": -0.07,
+    "profit_factor": 0.74,
+    "hit_target": 0.438,
+    "hit_stop": 0.555
    },
    "train": {
-    "trades": 0
+    "trades": 672,
+    "win_rate": 0.43,
+    "avg_R": 1.333,
+    "avg_trade_%": 0.87,
+    "profit_factor": 2.37,
+    "hit_target": 0.429,
+    "hit_stop": 0.564
    }
   },
   "test": {
@@ -4835,63 +4913,63 @@
     "by_year": {
      "2025": {
       "rule": {
-       "min_confirmations": 5,
+       "min_confirmations": 0,
        "min_prob": 0,
-       "target_R": 3.0
+       "target_R": 1.0
       },
       "picks": {
-       "trades": 159,
-       "win_rate": 0.289,
-       "avg_R": -0.187,
-       "avg_trade_%": -0.12,
-       "profit_factor": 0.78,
-       "hit_target": 0.201,
-       "hit_stop": 0.698
+       "trades": 1929,
+       "win_rate": 0.405,
+       "avg_R": 0.087,
+       "avg_trade_%": 0.06,
+       "profit_factor": 1.09,
+       "hit_target": 0.403,
+       "hit_stop": 0.594
       },
       "all_candidates": {
-       "trades": 1072,
-       "win_rate": 0.248,
-       "avg_R": -0.389,
-       "avg_trade_%": -0.2,
-       "profit_factor": 0.64,
-       "hit_target": 0.226,
-       "hit_stop": 0.744
+       "trades": 1929,
+       "win_rate": 0.405,
+       "avg_R": 0.087,
+       "avg_trade_%": 0.06,
+       "profit_factor": 1.09,
+       "hit_target": 0.403,
+       "hit_stop": 0.594
       }
      },
      "2026": {
       "rule": {
-       "min_confirmations": 5,
+       "min_confirmations": 0,
        "min_prob": 0,
-       "target_R": 3.0
+       "target_R": 1.0
       },
       "picks": {
-       "trades": 47,
-       "win_rate": 0.362,
-       "avg_R": 0.193,
-       "avg_trade_%": 0.14,
-       "profit_factor": 1.28,
-       "hit_target": 0.213,
-       "hit_stop": 0.574
+       "trades": 979,
+       "win_rate": 0.318,
+       "avg_R": -0.835,
+       "avg_trade_%": -0.44,
+       "profit_factor": 0.36,
+       "hit_target": 0.311,
+       "hit_stop": 0.674
       },
       "all_candidates": {
-       "trades": 347,
-       "win_rate": 0.199,
-       "avg_R": -0.986,
-       "avg_trade_%": -0.46,
+       "trades": 979,
+       "win_rate": 0.318,
+       "avg_R": -0.835,
+       "avg_trade_%": -0.44,
        "profit_factor": 0.36,
-       "hit_target": 0.173,
-       "hit_stop": 0.79
+       "hit_target": 0.311,
+       "hit_stop": 0.674
       }
      }
     },
     "total": {
-     "trades": 206,
-     "win_rate": 0.306,
-     "avg_R": -0.101,
-     "avg_trade_%": -0.06,
-     "profit_factor": 0.88,
-     "hit_target": 0.204,
-     "hit_stop": 0.67
+     "trades": 2908,
+     "win_rate": 0.376,
+     "avg_R": -0.223,
+     "avg_trade_%": -0.11,
+     "profit_factor": 0.79,
+     "hit_target": 0.372,
+     "hit_stop": 0.621
     },
     "years_profitable": 1
    },
@@ -4899,63 +4977,63 @@
     "by_year": {
      "2025": {
       "rule": {
-       "min_confirmations": 5,
+       "min_confirmations": 0,
        "min_prob": 0,
-       "target_R": 3.0
+       "target_R": 1.0
       },
       "picks": {
-       "trades": 249,
-       "win_rate": 0.309,
-       "avg_R": -0.1,
-       "avg_trade_%": 0.0,
-       "profit_factor": 0.88,
-       "hit_target": 0.217,
-       "hit_stop": 0.683
+       "trades": 3462,
+       "win_rate": 0.421,
+       "avg_R": 0.148,
+       "avg_trade_%": 0.15,
+       "profit_factor": 1.13,
+       "hit_target": 0.419,
+       "hit_stop": 0.579
       },
       "all_candidates": {
-       "trades": 1509,
-       "win_rate": 0.269,
-       "avg_R": -0.403,
-       "avg_trade_%": -0.2,
-       "profit_factor": 0.67,
-       "hit_target": 0.247,
-       "hit_stop": 0.726
+       "trades": 3462,
+       "win_rate": 0.421,
+       "avg_R": 0.148,
+       "avg_trade_%": 0.15,
+       "profit_factor": 1.13,
+       "hit_target": 0.419,
+       "hit_stop": 0.579
       }
      },
      "2026": {
       "rule": {
-       "min_confirmations": 5,
+       "min_confirmations": 0,
        "min_prob": 0,
-       "target_R": 3.0
+       "target_R": 1.0
       },
       "picks": {
-       "trades": 193,
-       "win_rate": 0.409,
-       "avg_R": 0.126,
-       "avg_trade_%": 0.32,
-       "profit_factor": 1.15,
-       "hit_target": 0.269,
-       "hit_stop": 0.57
+       "trades": 3560,
+       "win_rate": 0.442,
+       "avg_R": -0.257,
+       "avg_trade_%": -0.07,
+       "profit_factor": 0.74,
+       "hit_target": 0.438,
+       "hit_stop": 0.555
       },
       "all_candidates": {
-       "trades": 1117,
-       "win_rate": 0.305,
-       "avg_R": -0.352,
-       "avg_trade_%": -0.08,
-       "profit_factor": 0.72,
-       "hit_target": 0.269,
-       "hit_stop": 0.688
+       "trades": 3560,
+       "win_rate": 0.442,
+       "avg_R": -0.257,
+       "avg_trade_%": -0.07,
+       "profit_factor": 0.74,
+       "hit_target": 0.438,
+       "hit_stop": 0.555
       }
      }
     },
     "total": {
-     "trades": 442,
-     "win_rate": 0.353,
-     "avg_R": -0.001,
-     "avg_trade_%": 0.14,
-     "profit_factor": 1.0,
-     "hit_target": 0.24,
-     "hit_stop": 0.633
+     "trades": 7022,
+     "win_rate": 0.432,
+     "avg_R": -0.058,
+     "avg_trade_%": 0.04,
+     "profit_factor": 0.95,
+     "hit_target": 0.429,
+     "hit_stop": 0.567
     },
     "years_profitable": 1
    },
@@ -4963,39 +5041,81 @@
     "by_year": {
      "2025": {
       "rule": {
-       "min_confirmations": 3,
-       "min_prob": 0.4,
-       "target_R": 2.0
+       "min_confirmations": 0,
+       "min_prob": 0,
+       "target_R": 1.0
       },
       "picks": {
-       "trades": 0
+       "trades": 89,
+       "win_rate": 0.494,
+       "avg_R": -0.066,
+       "avg_trade_%": -0.04,
+       "profit_factor": 0.91,
+       "hit_target": 0.494,
+       "hit_stop": 0.506
       },
       "all_candidates": {
-       "trades": 0
+       "trades": 89,
+       "win_rate": 0.494,
+       "avg_R": -0.066,
+       "avg_trade_%": -0.04,
+       "profit_factor": 0.91,
+       "hit_target": 0.494,
+       "hit_stop": 0.506
       },
       "picks_target_resistance": {
-       "trades": 0
+       "trades": 89,
+       "win_rate": 0.225,
+       "avg_R": 0.428,
+       "avg_trade_%": 0.2,
+       "profit_factor": 1.41,
+       "hit_target": 0.0,
+       "hit_stop": 0.742
       }
      },
      "2026": {
       "rule": {
-       "min_confirmations": 3,
-       "min_prob": 0.4,
-       "target_R": 2.0
+       "min_confirmations": 0,
+       "min_prob": 0,
+       "target_R": 1.0
       },
       "picks": {
-       "trades": 0
+       "trades": 188,
+       "win_rate": 0.309,
+       "avg_R": -0.669,
+       "avg_trade_%": -0.4,
+       "profit_factor": 0.46,
+       "hit_target": 0.303,
+       "hit_stop": 0.686
       },
       "all_candidates": {
-       "trades": 0
+       "trades": 188,
+       "win_rate": 0.309,
+       "avg_R": -0.669,
+       "avg_trade_%": -0.4,
+       "profit_factor": 0.46,
+       "hit_target": 0.303,
+       "hit_stop": 0.686
       },
       "picks_target_resistance": {
-       "trades": 0
+       "trades": 188,
+       "win_rate": 0.117,
+       "avg_R": -0.505,
+       "avg_trade_%": -0.35,
+       "profit_factor": 0.65,
+       "hit_target": 0.0,
+       "hit_stop": 0.867
       }
      }
     },
     "total": {
-     "trades": 0
+     "trades": 277,
+     "win_rate": 0.368,
+     "avg_R": -0.475,
+     "avg_trade_%": -0.29,
+     "profit_factor": 0.56,
+     "hit_target": 0.365,
+     "hit_stop": 0.628
     },
     "years_profitable": 0
    },
@@ -5003,45 +5123,81 @@
     "by_year": {
      "2025": {
       "rule": {
-       "min_confirmations": 3,
-       "min_prob": 0.4,
-       "target_R": 2.0
+       "min_confirmations": 0,
+       "min_prob": 0,
+       "target_R": 1.0
       },
       "picks": {
-       "trades": 0
+       "trades": 173,
+       "win_rate": 0.48,
+       "avg_R": -0.167,
+       "avg_trade_%": -0.09,
+       "profit_factor": 0.79,
+       "hit_target": 0.48,
+       "hit_stop": 0.52
       },
       "all_candidates": {
-       "trades": 4,
-       "win_rate": 0.25,
-       "avg_R": -1.852,
-       "avg_trade_%": -0.82,
-       "profit_factor": 0.2,
-       "hit_target": 0.25,
-       "hit_stop": 0.75
+       "trades": 173,
+       "win_rate": 0.48,
+       "avg_R": -0.167,
+       "avg_trade_%": -0.09,
+       "profit_factor": 0.79,
+       "hit_target": 0.48,
+       "hit_stop": 0.52
       },
       "picks_target_resistance": {
-       "trades": 0
+       "trades": 173,
+       "win_rate": 0.283,
+       "avg_R": 0.454,
+       "avg_trade_%": 0.24,
+       "profit_factor": 1.45,
+       "hit_target": 0.0,
+       "hit_stop": 0.699
       }
      },
      "2026": {
       "rule": {
-       "min_confirmations": 3,
-       "min_prob": 0.4,
-       "target_R": 2.0
+       "min_confirmations": 0,
+       "min_prob": 0,
+       "target_R": 1.0
       },
       "picks": {
-       "trades": 0
+       "trades": 268,
+       "win_rate": 0.295,
+       "avg_R": -0.744,
+       "avg_trade_%": -0.43,
+       "profit_factor": 0.4,
+       "hit_target": 0.291,
+       "hit_stop": 0.698
       },
       "all_candidates": {
-       "trades": 0
+       "trades": 268,
+       "win_rate": 0.295,
+       "avg_R": -0.744,
+       "avg_trade_%": -0.43,
+       "profit_factor": 0.4,
+       "hit_target": 0.291,
+       "hit_stop": 0.698
       },
       "picks_target_resistance": {
-       "trades": 0
+       "trades": 268,
+       "win_rate": 0.116,
+       "avg_R": -0.696,
+       "avg_trade_%": -0.45,
+       "profit_factor": 0.52,
+       "hit_target": 0.0,
+       "hit_stop": 0.869
       }
      }
     },
     "total": {
-     "trades": 0
+     "trades": 441,
+     "win_rate": 0.367,
+     "avg_R": -0.517,
+     "avg_trade_%": -0.3,
+     "profit_factor": 0.51,
+     "hit_target": 0.365,
+     "hit_stop": 0.628
     },
     "years_profitable": 0
    },
@@ -5054,78 +5210,78 @@
        "target_R": 1.0
       },
       "picks": {
-       "trades": 39,
-       "win_rate": 0.282,
-       "avg_R": -0.906,
-       "avg_trade_%": -0.54,
-       "profit_factor": 0.27,
-       "hit_target": 0.282,
-       "hit_stop": 0.718
+       "trades": 305,
+       "win_rate": 0.475,
+       "avg_R": -0.217,
+       "avg_trade_%": -0.12,
+       "profit_factor": 0.73,
+       "hit_target": 0.475,
+       "hit_stop": 0.525
       },
       "all_candidates": {
-       "trades": 39,
-       "win_rate": 0.282,
-       "avg_R": -0.906,
-       "avg_trade_%": -0.54,
-       "profit_factor": 0.27,
-       "hit_target": 0.282,
-       "hit_stop": 0.718
+       "trades": 305,
+       "win_rate": 0.475,
+       "avg_R": -0.217,
+       "avg_trade_%": -0.12,
+       "profit_factor": 0.73,
+       "hit_target": 0.475,
+       "hit_stop": 0.525
       },
       "picks_target_resistance": {
-       "trades": 39,
-       "win_rate": 0.128,
-       "avg_R": -1.169,
-       "avg_trade_%": -0.76,
-       "profit_factor": 0.18,
+       "trades": 305,
+       "win_rate": 0.252,
+       "avg_R": 0.185,
+       "avg_trade_%": 0.07,
+       "profit_factor": 1.17,
        "hit_target": 0.0,
-       "hit_stop": 0.872
+       "hit_stop": 0.731
       }
      },
      "2026": {
       "rule": {
-       "min_confirmations": 5,
+       "min_confirmations": 0,
        "min_prob": 0,
-       "target_R": 2.0
+       "target_R": 1.0
       },
       "picks": {
-       "trades": 1,
-       "win_rate": 1.0,
-       "avg_R": 0.088,
-       "avg_trade_%": 0.14,
-       "profit_factor": null,
-       "hit_target": 0.0,
-       "hit_stop": 0.0
+       "trades": 354,
+       "win_rate": 0.294,
+       "avg_R": -0.744,
+       "avg_trade_%": -0.42,
+       "profit_factor": 0.38,
+       "hit_target": 0.288,
+       "hit_stop": 0.695
       },
       "all_candidates": {
-       "trades": 9,
-       "win_rate": 0.111,
-       "avg_R": -1.339,
-       "avg_trade_%": -0.67,
-       "profit_factor": 0.01,
-       "hit_target": 0.0,
-       "hit_stop": 0.889
+       "trades": 354,
+       "win_rate": 0.294,
+       "avg_R": -0.744,
+       "avg_trade_%": -0.42,
+       "profit_factor": 0.38,
+       "hit_target": 0.288,
+       "hit_stop": 0.695
       },
       "picks_target_resistance": {
-       "trades": 1,
-       "win_rate": 1.0,
-       "avg_R": 0.088,
-       "avg_trade_%": 0.14,
-       "profit_factor": null,
-       "hit_target": 0.0,
-       "hit_stop": 0.0
+       "trades": 354,
+       "win_rate": 0.11,
+       "avg_R": -0.777,
+       "avg_trade_%": -0.48,
+       "profit_factor": 0.45,
+       "hit_target": 0.003,
+       "hit_stop": 0.873
       }
      }
     },
     "total": {
-     "trades": 40,
-     "win_rate": 0.3,
-     "avg_R": -0.881,
-     "avg_trade_%": -0.53,
-     "profit_factor": 0.27,
-     "hit_target": 0.275,
-     "hit_stop": 0.7
+     "trades": 659,
+     "win_rate": 0.378,
+     "avg_R": -0.5,
+     "avg_trade_%": -0.28,
+     "profit_factor": 0.51,
+     "hit_target": 0.375,
+     "hit_stop": 0.616
     },
-    "years_profitable": 1
+    "years_profitable": 0
    },
    "near_support_15_no_ma50": {
     "by_year": {
@@ -5601,6 +5757,6 @@
    }
   }
  },
- "_built": "2026-12-05 17:11 IST",
+ "_built": "2026-12-05 18:07 IST",
  "_stocks": 218
 }
