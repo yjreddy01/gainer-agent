@@ -31,3 +31,25 @@ To run a job yourself, go to **Actions**, pick the job, and click **Run workflow
 - **Simulated trades:** the backtest buys at the close of the trigger candle and sells at the day's close.
 - **Missed runs:** GitHub can delay a scheduled run by a few minutes. Each run re-checks the whole day so far, so a late run still catches any trigger it missed.
 - This is a scanner only. It places no orders.
+
+## Bullish-engulfing scan (monthly / weekly / daily)
+A stock is **eligible** on a timeframe when the previous candle was **red** and the current one **opened at or below its close**. The scan estimates the chance that the current candle **completes a bullish engulfing**, meaning it closes at or above the previous candle's open.
+
+| Timeframe | Path compared | Baseline |
+|---|---|---|
+| Monthly | daily closes in the month | 20 points |
+| Weekly | 1-hour closes in the week | 35 points |
+| Daily | 1-hour closes in the day | 7 points |
+
+Each **baseline** is the average 0–100 shape of every completed engulfing in the history (F&O stocks: 3 years daily, about 2 years hourly). The probability comes from four things:
+- how far through the period it is,
+- how close price is to the previous open,
+- the size of the red candle and the opening gap,
+- how closely the path so far matches the baseline.
+
+| Job | When | What it does |
+|---|---|---|
+| Engulfing scan | 1:20 PM IST, Mon–Fri | Sends Telegram top picks per timeframe and writes `signals/engulf_scan_<date>.csv`. |
+| Engulfing model rebuild | Saturday 7:00 AM IST | Rebuilds the baselines and refits the model. Tests it on the most recent third of history it wasn't fitted on, and writes `signals/engulf_model_summary.csv`. |
+
+The backtest results include the model scored **with and without** the baseline match, so you can see whether matching the baseline shape adds anything. This is a scanner only, not a trade recommendation.

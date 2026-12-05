@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: gainer-agent
+  group: engulf-scan
   cancel-in-progress: false
 
 jobs:
