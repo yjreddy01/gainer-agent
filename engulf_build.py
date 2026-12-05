@@ -54,6 +54,18 @@ def main():
     except Exception as e:
         print(f"[warn] no OI data: {e}")
     model = em.build(daily, hourly, market=market)
+    logs = []
+    for tf in ("monthly", "weekly", "daily"):
+        wf = model.get(tf, {}).get("walk_forward", {})
+        lg = wf.pop("_trade_log", None)
+        if lg is not None and len(lg):
+            logs.append(lg)
+    if logs:
+        tl = pd.concat(logs)
+        tl["trade_%"] = (tl.pop("trade_pct") * 100).round(2)
+        tl["R"] = tl["R"].round(2)
+        tl = tl.rename(columns={"sym": "symbol", "start": "period_start", "p": "prob"})
+        tl.sort_values(["timeframe", "entry_date"]).to_csv("signals/engulf_support_trades.csv", index=False)
     try:
         ob = em.oi_baselines(daily, recent_from=pd.Timestamp.now() - pd.Timedelta(days=365))
         with open("signals/engulf_oi_baselines.json", "w") as f:

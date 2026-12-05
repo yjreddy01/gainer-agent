@@ -162,6 +162,32 @@ def asof_values(series, idx):
 
 
 OI = {}          # {symbol: OI Series by date}, filled by set_oi() before build / scan
+SUPPORT_ZONE = 0.25   # "near support": entry in the bottom 25% of the PREVIOUS quarter's high-low range
+OI_FLAG_PCT = 0.02   # short-buildup warning: OI up more than this while price is down
+
+
+def quarter_levels(sym_daily, start):
+    """Previous calendar quarter's high (resistance) and low (support), relative to the period start."""
+    d = sym_daily
+    idx = pd.DatetimeIndex(d.index).tz_localize(None)
+    q_this = pd.Timestamp(start).to_period("Q")
+    m = idx.to_period("Q") == (q_this - 1)
+    if m.sum() < 20:
+        return {}
+    return {"q_hi": float(d["High"].values[m].max()), "q_lo": float(d["Low"].values[m].min())}
+
+
+def pre_period_oi(sym_daily, oi_prev, start, n=5):
+    """OI and price change over the n trading days BEFORE the period (oi_prev is already 'as of previous day')."""
+    di = pd.DatetimeIndex(sym_daily.index).tz_localize(None).normalize()
+    i = int(np.searchsorted(di.values, np.datetime64(pd.Timestamp(start))))
+    if i - n - 1 < 0:
+        return {}
+    o = asof_values(oi_prev, [di[i], di[i - n]])           # OI as of the day before start, and n days earlier
+    c = sym_daily["Close"].values
+    if not np.all(np.isfinite(o)) or o[1] <= 0:
+        return {}
+    return {"oi_5d": float(o[0] / o[1] - 1), "px_5d": float(c[i - 1] / c[i - 1 - n] - 1)}
 
 
 def set_oi(oi_map):
@@ -196,10 +222,13 @@ def paths_for(sym_daily, sym_hourly, tf, market=None, sym=None):
         c["sma50"] = sma_for_bars(sma_prev, g.index)
         vols = g["Volume"].values.astype(float) if "Volume" in g else np.zeros(len(g))
         c["dates"] = pd.DatetimeIndex(g.index).tz_localize(None).normalize().values
+        c["tf"] = tf
+        c.update(quarter_levels(sym_daily, start))
         c["mkt200"] = asof_values(mtr, g.index) if mtr is not None else None
         if oi is not None:
             c["oi"] = asof_values(oi, g.index)
             c["oi_start"] = float(asof_values(oi, [pd.Timestamp(start)])[0])
+            c.update(pre_period_oi(sym_daily, oi, start))
         yield start, row, g["Close"].values.astype(float), f, vols, c
 
 
@@ -249,6 +278,7 @@ def features(closes, f, row, base, vols=None, ctx=None):
         "c_shape": int(shape >= 0.5),                     # path so far follows the baseline
         "c_momentum": int(len(closes) >= 3 and x > closes[-3]),   # higher than 2 bars ago
         "c_above_avg": int(x >= float(np.mean(closes))),  # above the average price of the period so far
+        "c_no_short_buildup": int(not short_buildup(x, row, ctx, len(closes))),   # OI not rising while price falls
     }
     return {"t": t, "prog": prog, "prog_t": prog * t, "shape": shape, "shape_t": shape * t,
             "body": float(np.log1p(body / row["pC"] * 100)),
@@ -261,7 +291,31 @@ def features(closes, f, row, base, vols=None, ctx=None):
             "swing": float(np.clip((np.max(closes) - np.min(closes)) / body, 0, 5)),
             "ma50_now": ma50_now(x, ctx, len(closes)),
             **market_oi_feats(x, row, ctx, len(closes)),
+            **support_feats(x, ctx),
             **conf, "confirmations": sum(conf.values())}
+
+
+def support_feats(x, ctx):
+    hi, lo = ctx.get("q_hi", np.nan), ctx.get("q_lo", np.nan)
+    if not (np.isfinite(hi) and np.isfinite(lo)) or hi <= lo:
+        return {"q_pos": float("nan"), "q_hi": float("nan"), "q_lo": float("nan")}
+    return {"q_pos": float((x - lo) / (hi - lo)), "q_hi": float(hi), "q_lo": float(lo)}
+
+
+def near_support(q_pos, zone=None):
+    zone = SUPPORT_ZONE if zone is None else zone
+    return np.isfinite(q_pos) and -0.15 <= q_pos <= zone     # allow a small undercut below the quarter low
+
+
+def short_buildup(x, row, ctx, k):
+    """True = warning. Daily timeframe (ctx has no in-period OI change): OI up / price down over the 5 days
+    before the day. Monthly/weekly: OI up more than OI_FLAG_PCT this period while price is below the period open."""
+    if ctx.get("tf") == "daily":
+        return bool(ctx.get("oi_5d", 0) > OI_FLAG_PCT and ctx.get("px_5d", 0) < 0)
+    o, o0 = ctx.get("oi"), ctx.get("oi_start", np.nan)
+    if o is None or len(o) < k or not np.isfinite(o[k - 1]) or not np.isfinite(o0) or o0 <= 0:
+        return False
+    return bool(o[k - 1] / o0 - 1 > OI_FLAG_PCT and x < row["Open"])
 
 
 def market_oi_feats(x, row, ctx, k):
@@ -294,7 +348,7 @@ QUARTER_START_MONTHS = {1, 4, 7, 10}   # qualifier: engulfing must form in the f
 QUARTER_GATE = {"monthly": False, "weekly": False, "daily": True}   # daily timeframe only
 NIFTY200_GATE = True   # recommend only when NIFTY is at/above its 200-day average
 MA50_GATE = 0.0      # recommend only if price >= 50-day average * (1 + MA50_GATE); 0.0 = at/above the 50 DMA
-CONF_CHECKS = ["c_above_open", "c_half_way", "c_shape", "c_momentum", "c_above_avg"]
+CONF_CHECKS = ["c_above_open", "c_half_way", "c_shape", "c_momentum", "c_above_avg", "c_no_short_buildup"]
 
 
 def in_mid_window(tf, t):
@@ -309,7 +363,7 @@ def in_quarter_first_month(start):
     return pd.Timestamp(start).month in QUARTER_START_MONTHS
 
 
-def first_signals(df, tf, min_conf, p_min, ma_gate=None, q_gate=False, n_gate=False):
+def first_signals(df, tf, min_conf, p_min, ma_gate=None, q_gate=False, n_gate=False, s_zone=None):
     """One signal per period: the first mid-window checkpoint where the rule fires and the
     engulf level (previous open) has NOT been reached yet - so there is still a move to catch.
     ma_gate: also require price >= 50-day average * (1 + ma_gate)."""
@@ -322,6 +376,8 @@ def first_signals(df, tf, min_conf, p_min, ma_gate=None, q_gate=False, n_gate=Fa
         m = m[m["start"].apply(in_quarter_first_month)]
     if n_gate:
         m = m[m["mkt_trend"] >= 0]
+    if s_zone is not None:
+        m = m[m["q_pos"].apply(lambda v: near_support(v, s_zone))]
     m = m[(m["confirmations"] >= min_conf) & (m["p"] >= p_min)]
     return m.sort_values("k").groupby(["sym", "start"], as_index=False).first()
 
@@ -339,7 +395,7 @@ def trade_levels(entry, low_so_far, tf, k_r):
     return stop, entry + k_r * risk, risk
 
 
-def simulate(sig, daily, tf, k_r):
+def simulate(sig, daily, tf, k_r, target_mode="R"):
     """Add trade outcome columns: R multiple, % return, exit reason. Stop is assumed first if both hit."""
     if sig.empty:
         return sig
@@ -353,6 +409,10 @@ def simulate(sig, daily, tf, k_r):
         if len(after) < HOLD_DAYS[tf]:
             continue                                        # not enough future data (recent signals)
         stop, target, risk = trade_levels(r["entry"], r["low_so_far"], tf, k_r)
+        if target_mode == "resistance":
+            if not np.isfinite(r.get("q_hi", np.nan)) or r["q_hi"] <= r["entry"] * 1.005:
+                continue                                    # no room up to resistance
+            target = r["q_hi"]
         op, lo, hi, cl = (d[c].values[after] for c in ("Open", "Low", "High", "Close"))
         exit_px, why = cl[-1], "time"
         for j in range(len(after)):
@@ -369,7 +429,9 @@ def simulate(sig, daily, tf, k_r):
                 exit_px, why = target, "target"
                 break
         pct = exit_px / r["entry"] - 1 - COST
-        out.append({**r.to_dict(), "exit": why, "trade_pct": pct, "R": pct * r["entry"] / risk})
+        exit_day = idx[after[j]] if why != "time" else idx[after[-1]]
+        out.append({**r.to_dict(), "exit": why, "exit_price": float(exit_px), "exit_date": exit_day,
+                    "trade_pct": pct, "R": pct * r["entry"] / risk, "stop": stop, "target": target})
     return pd.DataFrame(out)
 
 
@@ -384,14 +446,14 @@ def trade_stats(t):
             "hit_stop": round(float((t["exit"] == "stop").mean()), 3)}
 
 
-def choose_trade_rule(train, tf, daily, ma_gate, q_gate, n_gate=False):
+def choose_trade_rule(train, tf, daily, ma_gate, q_gate, n_gate=False, s_zone=None):
     """Pick min confirmations, min probability and target multiple on TRAINING data by average R."""
-    base = first_signals(train, tf, 0, 0, ma_gate, q_gate, n_gate)
-    floor = max(15, int(0.05 * len(base)))
+    base = first_signals(train, tf, 0, 0, ma_gate, q_gate, n_gate, s_zone)
+    floor = max(10 if s_zone is not None else 15, int(0.05 * len(base)))
     best, best_r = None, -9
     for c in range(0, len(CONF_CHECKS) + 1):
         for pm in (0, .3, .4, .5, .6):
-            sig = first_signals(train, tf, c, pm, ma_gate, q_gate, n_gate)
+            sig = first_signals(train, tf, c, pm, ma_gate, q_gate, n_gate, s_zone)
             if len(sig) < floor:
                 continue
             for k_r in TARGET_R:
@@ -576,21 +638,31 @@ def build(daily, hourly, test_frac=1 / 3, market=None):
             }
             # ---- trade-based rule: chosen on training data by average R (profit per unit of risk)
             ng = NIFTY200_GATE
-            trule = choose_trade_rule(tr, tf, daily, MA50_GATE, qg, ng)
+            trule = choose_trade_rule(tr, tf, daily, MA50_GATE, qg, ng, SUPPORT_ZONE)
             trule.update({"ma50_gate": MA50_GATE, "quarter_first_month": qg, "nifty_above_200dma": ng,
+                          "support_zone": SUPPORT_ZONE,
                           "hold_days": HOLD_DAYS[tf],
                           "min_risk": MIN_RISK[tf], "cost": COST})
             res["trade_rule"] = trule
-            t_sig = first_signals(te, tf, trule["min_confirmations"], trule["min_prob"], MA50_GATE, qg, ng)
+            t_sig = first_signals(te, tf, trule["min_confirmations"], trule["min_prob"], MA50_GATE, qg, ng, SUPPORT_ZONE)
             t_old = first_signals(te, tf, rule["min_confirmations"], rule["min_prob"], MA50_GATE, qg)
             t_all = first_signals(te, tf, 0, 0, MA50_GATE, qg)
+            mid_all = first_signals(te, tf, 0, 0)
+            res["oi_flag_test"] = {
+                "no_short_buildup": {**rule_stats(mid_all[mid_all["c_no_short_buildup"] == 1]),
+                                     **{"trade_" + k: v for k, v in trade_stats(simulate(
+                                         mid_all[mid_all["c_no_short_buildup"] == 1], daily, tf, 2.0)).items()}},
+                "short_buildup_flag": {**rule_stats(mid_all[mid_all["c_no_short_buildup"] == 0]),
+                                       **{"trade_" + k: v for k, v in trade_stats(simulate(
+                                           mid_all[mid_all["c_no_short_buildup"] == 0], daily, tf, 2.0)).items()}},
+            } if len(mid_all) else {}
             res["trade_test"] = {
                 "rule": trule,
                 "trade_rule": trade_stats(simulate(t_sig, daily, tf, trule["target_R"])),
                 "completion_rule_same_exits": trade_stats(simulate(t_old, daily, tf, trule["target_R"])),
                 "all_candidates_same_exits": trade_stats(simulate(t_all, daily, tf, trule["target_R"])),
                 "train": trade_stats(simulate(first_signals(tr, tf, trule["min_confirmations"], trule["min_prob"],
-                                                            MA50_GATE, qg, ng), daily, tf, trule["target_R"])),
+                                                            MA50_GATE, qg, ng, SUPPORT_ZONE), daily, tf, trule["target_R"])),
             }
             res["test"] = {
                 "base_rate": round(float(y.mean()), 3),
@@ -656,9 +728,12 @@ def current_state(sym_daily, sym_hourly, tf, base, market=None, sym=None):
     ctx["sma50"] = sma_for_bars(sma50_prev_day(sym_daily), g.index)
     mtr = market_trend(market)
     ctx["mkt200"] = asof_values(mtr, g.index) if mtr is not None else None
+    ctx["tf"] = tf
+    ctx.update(quarter_levels(sym_daily, start))
     if sym in OI:
         ctx["oi"] = asof_values(OI[sym], g.index)
         ctx["oi_start"] = float(asof_values(OI[sym], [pd.Timestamp(start)])[0])
+        ctx.update(pre_period_oi(sym_daily, OI[sym], start))
     vols = g["Volume"].values.astype(float) if "Volume" in g else None
     ft = features(closes, f, row, np.asarray(base), vols, ctx)
     ft.update({"period_start": str(start.date()), "bars": len(closes), "last": round(float(closes[-1]), 2),
@@ -744,7 +819,15 @@ def walk_forward(rows, tf, daily, min_train_years=0.9):
     first = pd.to_datetime(rows["start"]).min()
     qg = QUARTER_GATE.get(tf, False)
     out = {}
-    for variant, ng in (("with_nifty_filter", True), ("without_nifty_filter", False)):
+    variants = (("with_nifty_filter", True, None, MA50_GATE), ("without_nifty_filter", False, None, MA50_GATE),
+                ("near_support_15", NIFTY200_GATE, 0.15, MA50_GATE), ("near_support_25", NIFTY200_GATE, 0.25, MA50_GATE),
+                ("near_support_35", NIFTY200_GATE, 0.35, MA50_GATE),
+                ("near_support_15_no_ma50", NIFTY200_GATE, 0.15, None),
+                ("near_support_25_no_ma50", NIFTY200_GATE, 0.25, None),
+                ("near_support_35_no_ma50", NIFTY200_GATE, 0.35, None),
+                ("near_support_25_no_ma50_no_nifty", False, 0.25, None))
+    trade_log = []
+    for variant, ng, sz, mg in variants:
         per_year, all_trades = {}, []
         for y in sorted(rows["year"].unique()):
             if (pd.Timestamp(f"{y}-01-01") - first).days < 365 * min_train_years:
@@ -754,17 +837,28 @@ def walk_forward(rows, tf, daily, min_train_years=0.9):
                 continue
             mdl = fit_logit(tr[FEATURES].values, tr["win"].values)
             tr["p"], te["p"] = predict(mdl, tr[FEATURES].values), predict(mdl, te[FEATURES].values)
-            rule = choose_trade_rule(tr, tf, daily, MA50_GATE, qg, ng)
-            t = simulate(first_signals(te, tf, rule["min_confirmations"], rule["min_prob"], MA50_GATE, qg, ng),
-                         daily, tf, rule["target_R"])
-            allc = simulate(first_signals(te, tf, 0, 0, MA50_GATE, qg, ng), daily, tf, rule["target_R"])
+            rule = choose_trade_rule(tr, tf, daily, mg, qg, ng, sz)
+            sig = first_signals(te, tf, rule["min_confirmations"], rule["min_prob"], mg, qg, ng, sz)
+            t = simulate(sig, daily, tf, rule["target_R"])
+            allc = simulate(first_signals(te, tf, 0, 0, mg, qg, ng, sz), daily, tf, rule["target_R"])
             per_year[int(y)] = {"rule": rule, "picks": trade_stats(t), "all_candidates": trade_stats(allc)}
+            if sz is not None:
+                tres = simulate(sig, daily, tf, rule["target_R"], "resistance")
+                per_year[int(y)]["picks_target_resistance"] = trade_stats(tres)
+                if sz == SUPPORT_ZONE and t is not None and not t.empty:
+                    t = t.assign(variant=variant)
+                    log = t[["sym", "start", "entry_date", "entry", "stop", "target", "exit", "exit_date",
+                             "exit_price", "trade_pct", "R", "q_lo", "q_hi", "q_pos", "confirmations", "p", "variant"]].copy()
+                    log.insert(0, "timeframe", tf)
+                    trade_log.append(log)
             if t is not None and not t.empty:
                 all_trades.append(t)
         tot = pd.concat(all_trades) if all_trades else pd.DataFrame()
+        tot_res = [v.get("picks_target_resistance") for v in per_year.values() if v.get("picks_target_resistance")]
         out[variant] = {"by_year": per_year, "total": trade_stats(tot),
                         "years_profitable": sum(1 for v in per_year.values()
                                                 if v["picks"].get("avg_R", -1) > 0)}
+    out["_trade_log"] = pd.concat(trade_log) if trade_log else pd.DataFrame()
     return out
 
 

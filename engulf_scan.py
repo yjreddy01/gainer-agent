@@ -98,7 +98,9 @@ def main():
             st["nifty_above_200dma"] = bool(st["mkt_trend"] >= 0)
             nok = st["nifty_above_200dma"] or not rule.get("nifty_above_200dma", em.NIFTY200_GATE)
             st["oi_change_%"] = round(st["oi_chg"] * 100, 1) if st["has_oi"] else None
+            st["near_support"] = bool(em.near_support(st.get("q_pos", float("nan")), rule.get("support_zone", em.SUPPORT_ZONE)))
             st["recommended"] = bool(st["mid_window"] and st["prog"] < 1 and st["above_ma50"] and qok and nok
+                                     and st["near_support"]
                                      and st["confirmations"] >= rule["min_confirmations"]
                                      and st["p"] >= rule["min_prob"])
             rows.append(st)
@@ -117,7 +119,7 @@ def main():
     n_tf = df.groupby("symbol")["timeframe"].nunique()
     df["timeframes_eligible"] = df["symbol"].map(n_tf)
     df["vs_ma50_%"] = (df["ma50_now"] * 100).round(1)
-    cols = ["symbol", "sector", "baseline_used", "timeframe", "recommended", "nifty_above_200dma", "oi_change_%", "entry", "stop", "target", "risk_%",
+    cols = ["symbol", "sector", "baseline_used", "timeframe", "recommended", "near_support", "q_lo", "q_hi", "q_pos", "nifty_above_200dma", "oi_change_%", "entry", "stop", "target", "risk_%",
             "target_R", "time_exit_days", "quarter_first_month", "above_ma50", "vs_ma50_%", "sma50", "confirmations", "checks", "prob_%", "shape_match", "engulf_progress_%", "elapsed_%", "last",
             "prev_open", "prev_close", "open", "need_%", "bars", "period_start", "timeframes_eligible", "mid_window"]
     df = df.sort_values(["timeframe", "recommended", "prob_%"], ascending=[True, False, False])[cols]
@@ -139,8 +141,9 @@ def main():
                    f"prob >= {round(100 * rule.get('min_prob', 0))}%, target {rule.get('target_R', '-')}R, "
                    f"exit after {rule.get('hold_days', '-')} days; {hist}]:")
         for _, r in r_tf.head(TOP).iterrows():
-            msg.append(f"  {r['symbol']:<11} {r['prob_%']:>5}%  {r['confirmations']}/5  "
-                       f"entry {r['entry']}  SL {r['stop']}  T {r['target']}  ({r['risk_%']}% risk)")
+            msg.append(f"  {r['symbol']:<11} {r['prob_%']:>5}%  {r['confirmations']}/{len(em.CONF_CHECKS)}  "
+                       f"entry {r['entry']}  SL {r['stop']}  T {r['target']}  ({r['risk_%']}% risk)  "
+                       f"Q-support {r['q_lo']:.0f} / Q-resistance {r['q_hi']:.0f}")
         if r_tf.empty:
             msg.append("  - none" + ("" if df[(df["timeframe"] == tf)]["mid_window"].any() else " (outside window)"))
     for tf in ("monthly", "weekly", "daily"):
