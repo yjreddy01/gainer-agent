@@ -25,9 +25,22 @@ import pandas as pd
 
 import engulf_model as em
 from monitor import retry, telegram, telegram_file
-from strategy import download, get_fo_symbols
+from strategy import download, get_fo_symbols, to_ist
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+
+
+def nifty(period):
+    """NIFTY 50 daily bars (market context for the model)."""
+    import yfinance as yf
+    try:
+        df = yf.download("^NSEI", period=period, interval="1d", auto_adjust=False, progress=False)
+        if isinstance(df.columns, pd.MultiIndex):
+            df.columns = df.columns.get_level_values(0)
+        return to_ist(df[["Open", "High", "Low", "Close"]].dropna())
+    except Exception as e:
+        print(f"[warn] NIFTY download failed: {e}")
+        return None
 MODEL = "signals/engulf_model.json"   # rebuilt every Saturday by engulf_build.py
 TOP = int(os.getenv("ENGULF_TOP", "8"))
 LABEL = {"monthly": "Monthly", "weekly": "Weekly", "daily": "Daily"}
@@ -44,6 +57,7 @@ def main():
     # keep only COMPLETED 1-hour candles (the model was trained on completed bars)
     cut = pd.Timestamp(now).tz_convert("Asia/Kolkata") - pd.Timedelta(hours=1)
     hourly = {s: h[h.index <= cut] for s, h in hourly.items()}
+    market = nifty("4mo")
     last = max(df.index[-1].date() for df in daily.values())
     if last != now.date() and "--force" not in sys.argv:
         print(f"[info] No data for today yet (latest {last}) - market holiday? Nothing to do.")
@@ -56,7 +70,7 @@ def main():
             continue
         base = np.asarray(m["baseline"])
         for s, d in daily.items():
-            st = em.current_state(d, hourly.get(s), tf, base)
+            st = em.current_state(d, hourly.get(s), tf, base, market)
             if st is None:
                 continue
             st["p"] = float(em.predict(m["model"], np.array([[st[c] for c in em.FEATURES]]))[0])

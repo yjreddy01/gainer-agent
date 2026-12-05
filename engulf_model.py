@@ -40,8 +40,16 @@ TF = {
     "daily": {"n": 7, "path": "hourly", "min_bars": 2},
 }
 BARS_PER_DAY = 7                     # Yahoo 1h bars: 9:15 10:15 11:15 12:15 13:15 14:15 15:15
-FEATURES = ["t", "prog", "prog_t", "shape", "shape_t", "body", "gap"]
-NO_SHAPE = ["t", "prog", "prog_t", "body", "gap"]
+FEATURES_V1 = ["t", "prog", "prog_t", "shape", "shape_t", "body", "gap"]
+# attributes found by comparing mid-period setups that completed vs failed (Dec 2026 analysis):
+#   need      - % still needed to reach the previous open (strongest single separator)
+#   ma50      - previous close vs its 50-day average (monthly: above the 50 DMA completes ~3x more)
+#   mkt_prev  - NIFTY's own previous period (weekly: after a deep red NIFTY week, completion fell to ~10%)
+#   vol_ratio - volume per bar so far vs the previous period (daily: higher volume completes more)
+#   swing     - price range so far relative to the red body (more movement = more chance to reach it)
+NEW = ["need", "ma50", "mkt_prev", "vol_ratio", "swing"]
+FEATURES = FEATURES_V1 + NEW
+NO_SHAPE = [f for f in FEATURES if f not in ("shape", "shape_t")]
 
 
 # --------------------------------------------------------------------------- periods
@@ -88,8 +96,27 @@ def eligible_periods(daily, tf):
     return e
 
 
-def paths_for(sym_daily, sym_hourly, tf):
-    """Yield (period_start, period_row, path closes, path fractions) for eligible periods."""
+def context_for(sym_daily, tf, market=None):
+    """Per-period context known at the period's open: 50-DMA position, NIFTY's previous period."""
+    d = sym_daily
+    sma = d["Close"].rolling(50).mean()
+    ma50 = (d["Close"] / sma - 1).shift(0)
+    keys = period_key(d.index, tf)
+    first_pos = pd.Series(np.arange(len(d)), index=keys).groupby(level=0).first()
+    ctx = {}
+    mp = None
+    if market is not None and len(market):
+        mo = period_ohlc(market, tf)
+        mp = (mo["Close"] / mo["Open"] - 1).shift(1)
+    for start, pos in first_pos.items():
+        m = float(ma50.iloc[pos - 1]) if pos >= 1 and pd.notna(ma50.iloc[pos - 1]) else 0.0
+        k = float(mp.get(start, 0.0)) if mp is not None and pd.notna(mp.get(start, np.nan)) else 0.0
+        ctx[start] = {"ma50": m, "mkt_prev": k}
+    return ctx
+
+
+def paths_for(sym_daily, sym_hourly, tf, market=None):
+    """Yield (period_start, period_row, closes, fractions, volumes, context) for eligible periods."""
     e = eligible_periods(sym_daily, tf)
     if e.empty:
         return
@@ -98,12 +125,19 @@ def paths_for(sym_daily, sym_hourly, tf):
         return
     keys = period_key(src.index, tf)
     groups = {k: g for k, g in src.groupby(keys)}
+    ctx = context_for(sym_daily, tf, market)
+    starts = sorted(groups)
+    prev_of = {b: a for a, b in zip(starts, starts[1:])}
     for start, row in e.iterrows():
         g = groups.get(start)
         if g is None or len(g) < TF[tf]["min_bars"] + 1:
             continue
         f = bar_fractions(g.index, tf, start)
-        yield start, row, g["Close"].values.astype(float), f
+        c = dict(ctx.get(start, {"ma50": 0.0, "mkt_prev": 0.0}))
+        pg = groups.get(prev_of.get(start))
+        c["prev_vol"] = float(pg["Volume"].mean()) if pg is not None and "Volume" in pg else 0.0
+        vols = g["Volume"].values.astype(float) if "Volume" in g else np.zeros(len(g))
+        yield start, row, g["Close"].values.astype(float), f, vols, c
 
 
 # --------------------------------------------------------------------------- baseline
@@ -138,8 +172,9 @@ def shape_corr(closes, f, base):
     return float(np.corrcoef(closes, b)[0, 1])
 
 
-def features(closes, f, row, base):
+def features(closes, f, row, base, vols=None, ctx=None):
     """Feature dict for a period observed up to its last bar in `closes`."""
+    ctx = ctx or {}
     body = row["pO"] - row["pC"]
     x = closes[-1]
     t = float(f[-1])
@@ -155,6 +190,12 @@ def features(closes, f, row, base):
     return {"t": t, "prog": prog, "prog_t": prog * t, "shape": shape, "shape_t": shape * t,
             "body": float(np.log1p(body / row["pC"] * 100)),
             "gap": float(np.clip((row["Open"] - row["pC"]) / body, -3, 0)),
+            "need": float(np.clip((row["pO"] / x - 1) * 100, -5, 30)),
+            "ma50": float(np.clip(ctx.get("ma50", 0.0), -0.5, 0.5)),
+            "mkt_prev": float(np.clip(ctx.get("mkt_prev", 0.0), -0.2, 0.2)),
+            "vol_ratio": float(np.clip(np.log((np.mean(vols) + 1) / (ctx.get("prev_vol", 0.0) + 1)), -3, 3))
+            if vols is not None and ctx.get("prev_vol", 0) > 0 else 0.0,
+            "swing": float(np.clip((np.max(closes) - np.min(closes)) / body, 0, 5)),
             **conf, "confirmations": sum(conf.values())}
 
 
@@ -239,16 +280,16 @@ def auc(y, p):
 
 
 # --------------------------------------------------------------------------- training
-def collect(daily, hourly, tf, base, period_filter=None):
+def collect(daily, hourly, tf, base, period_filter=None, market=None):
     """Feature rows for every completed bar (except the last) of every eligible period."""
     rows = []
     for sym, d in daily.items():
         h = hourly.get(sym) if hourly else None
-        for start, row, closes, f in paths_for(d, h, tf) or []:
+        for start, row, closes, f, vols, ctx in paths_for(d, h, tf, market) or []:
             if period_filter is not None and not period_filter(start):
                 continue
             for k in range(TF[tf]["min_bars"], len(closes)):          # never include the final bar
-                ft = features(closes[:k], f[:k], row, base)
+                ft = features(closes[:k], f[:k], row, base, vols[:k], ctx)
                 ft.update({"sym": sym, "start": start, "k": k, "win": int(row["win"]),
                            "ret": float(row["Close"] / closes[k - 1] - 1)})   # move left to period close
                 rows.append(ft)
@@ -259,7 +300,7 @@ def winning_paths(daily, hourly, tf, period_filter=None):
     out = []
     for sym, d in daily.items():
         h = hourly.get(sym) if hourly else None
-        for start, row, closes, f in paths_for(d, h, tf) or []:
+        for start, row, closes, f, _, _ in paths_for(d, h, tf) or []:
             if row["win"] == 1 and (period_filter is None or period_filter(start)):
                 out.append((closes, f))
     return out
@@ -273,7 +314,7 @@ def calibration(y, p, bins=(0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1.0001)):
              "actual": round(float(r.actual), 3)} for i, r in t.iterrows()]
 
 
-def build(daily, hourly, test_frac=1 / 3):
+def build(daily, hourly, test_frac=1 / 3, market=None):
     """Fit + honestly test each timeframe. Returns a JSON-able model dict."""
     out = {}
     for tf, cfg in TF.items():
@@ -293,14 +334,16 @@ def build(daily, hourly, test_frac=1 / 3):
         base_train = baseline_from(winning_paths(daily, hourly, tf, train_f), cfg["n"])
         if base_train is None:
             continue
-        tr = collect(daily, hourly, tf, base_train, train_f)
-        te = collect(daily, hourly, tf, base_train, test_f)
+        tr = collect(daily, hourly, tf, base_train, train_f, market)
+        te = collect(daily, hourly, tf, base_train, test_f, market)
         res = {"n_points": cfg["n"], "test_from": str(cut.date()),
                "train_periods": int(tr[["sym", "start"]].drop_duplicates().shape[0]) if len(tr) else 0,
                "test_periods": int(te[["sym", "start"]].drop_duplicates().shape[0]) if len(te) else 0}
         if len(tr) > 50 and len(te) > 50 and tr["win"].nunique() == 2:
             m_full = fit_logit(tr[FEATURES].values, tr["win"].values)
             m_base = fit_logit(tr[NO_SHAPE].values, tr["win"].values)
+            m_v1 = fit_logit(tr[FEATURES_V1].values, tr["win"].values)
+            p_v1 = predict(m_v1, te[FEATURES_V1].values)
             p_full, p_base = predict(m_full, te[FEATURES].values), predict(m_base, te[NO_SHAPE].values)
             y = te["win"].values
             brier = lambda p: float(np.mean((p - y) ** 2))
@@ -316,6 +359,7 @@ def build(daily, hourly, test_frac=1 / 3):
             res["test"] = {
                 "base_rate": round(float(y.mean()), 3),
                 "auc_with_shape": round(auc(y, p_full), 3), "auc_without_shape": round(auc(y, p_base), 3),
+                "auc_before_new_attributes": round(auc(y, p_v1), 3),
                 "brier_with_shape": round(brier(p_full), 4), "brier_without_shape": round(brier(p_base), 4),
                 "brier_always_base_rate": round(brier(np.full_like(p_full, tr["win"].mean())), 4),
                 "calibration": calibration(y, p_full),
@@ -332,7 +376,7 @@ def build(daily, hourly, test_frac=1 / 3):
         # live model: baseline + logistic refit on ALL history
         all_f = (lambda s, a=h_start: s >= a) if (cfg["path"] == "hourly" and h_start is not None) else None
         base_all = baseline_from(winning_paths(daily, hourly, tf, all_f), cfg["n"])
-        al = collect(daily, hourly, tf, base_all, all_f)
+        al = collect(daily, hourly, tf, base_all, all_f, market)
         res["baseline"] = base_all.tolist()
         res["baseline_train_only"] = base_train.tolist()
         res["completed_examples"] = int(len(winning_paths(daily, hourly, tf, all_f)))
@@ -343,7 +387,7 @@ def build(daily, hourly, test_frac=1 / 3):
 
 
 # --------------------------------------------------------------------------- live scoring
-def current_state(sym_daily, sym_hourly, tf, base):
+def current_state(sym_daily, sym_hourly, tf, base, market=None):
     """Features for the period in progress right now (None if not eligible or too few bars)."""
     p = period_ohlc(sym_daily, tf)
     if len(p) < 2:
@@ -361,7 +405,12 @@ def current_state(sym_daily, sym_hourly, tf, base):
     closes = g["Close"].values.astype(float)
     f = bar_fractions(g.index, tf, start)
     row = {"Open": cur["Open"], "pO": prev["Open"], "pC": prev["Close"]}
-    ft = features(closes, f, row, np.asarray(base))
+    ctx = dict(context_for(sym_daily, tf, market).get(start, {"ma50": 0.0, "mkt_prev": 0.0}))
+    pkeys = period_key(src.index, tf)
+    prev_bars = src[pkeys == p.index[-2]]
+    ctx["prev_vol"] = float(prev_bars["Volume"].mean()) if len(prev_bars) and "Volume" in prev_bars else 0.0
+    vols = g["Volume"].values.astype(float) if "Volume" in g else None
+    ft = features(closes, f, row, np.asarray(base), vols, ctx)
     ft.update({"period_start": str(start.date()), "bars": len(closes), "last": round(float(closes[-1]), 2),
                "prev_open": round(float(prev["Open"]), 2), "prev_close": round(float(prev["Close"]), 2),
                "open": round(float(cur["Open"]), 2),

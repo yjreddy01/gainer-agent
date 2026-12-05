@@ -16,9 +16,22 @@ import pandas as pd
 
 import engulf_model as em
 from monitor import retry, telegram, telegram_file
-from strategy import download, get_fo_symbols
+from strategy import download, get_fo_symbols, to_ist
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+
+
+def nifty(period):
+    """NIFTY 50 daily bars (market context for the model)."""
+    import yfinance as yf
+    try:
+        df = yf.download("^NSEI", period=period, interval="1d", auto_adjust=False, progress=False)
+        if isinstance(df.columns, pd.MultiIndex):
+            df.columns = df.columns.get_level_values(0)
+        return to_ist(df[["Open", "High", "Low", "Close"]].dropna())
+    except Exception as e:
+        print(f"[warn] NIFTY download failed: {e}")
+        return None
 OUT = "signals/engulf_model.json"
 
 
@@ -30,7 +43,8 @@ def main():
     hourly = {s: h for s, h in hourly.items() if s in daily and len(h) > 100}
     print(f"[info] {len(daily)} stocks daily, {len(hourly)} stocks hourly")
 
-    model = em.build(daily, hourly)
+    market = nifty("3y")
+    model = em.build(daily, hourly, market=market)
     model["_built"] = dt.datetime.now(IST).strftime("%Y-%m-%d %H:%M IST")
     model["_stocks"] = len(daily)
     os.makedirs("signals", exist_ok=True)
@@ -45,6 +59,7 @@ def main():
         t = m.get("test", {})
         mp = t.get("midperiod_p60", {})
         rows.append({"timeframe": tf, "baseline_points": m["n_points"], "completed_examples": m["completed_examples"],
+                     "auc_before_new_attributes": t.get("auc_before_new_attributes"),
                      "test_from": m["test_from"], "test_periods": m["test_periods"],
                      "base_rate": t.get("base_rate"), "auc_with_shape": t.get("auc_with_shape"),
                      "auc_without_shape": t.get("auc_without_shape"),
