@@ -4,6 +4,66 @@
   "test_from": "2025-11-30",
   "train_periods": 746,
   "test_periods": 529,
+  "recommend_rule": {
+   "min_confirmations": 4,
+   "min_prob": 0.3
+  },
+  "recommend_test": {
+   "rule": {
+    "min_confirmations": 4,
+    "min_prob": 0.3
+   },
+   "with_rule": {
+    "signals": 37,
+    "completed": 0.351,
+    "avg_move_to_close_%": -1.92,
+    "median_move_%": -1.66
+   },
+   "all_mid_period_eligible": {
+    "signals": 438,
+    "completed": 0.114,
+    "avg_move_to_close_%": -2.54,
+    "median_move_%": -2.37
+   },
+   "by_confirmations": {
+    "0": {
+     "signals": 438,
+     "completed": 0.114,
+     "avg_move_to_close_%": -2.54,
+     "median_move_%": -2.37
+    },
+    "1": {
+     "signals": 410,
+     "completed": 0.12,
+     "avg_move_to_close_%": -2.6,
+     "median_move_%": -2.46
+    },
+    "2": {
+     "signals": 306,
+     "completed": 0.144,
+     "avg_move_to_close_%": -2.85,
+     "median_move_%": -2.73
+    },
+    "3": {
+     "signals": 220,
+     "completed": 0.15,
+     "avg_move_to_close_%": -3.09,
+     "median_move_%": -3.19
+    },
+    "4": {
+     "signals": 133,
+     "completed": 0.211,
+     "avg_move_to_close_%": -2.57,
+     "median_move_%": -3.25
+    },
+    "5": {
+     "signals": 50,
+     "completed": 0.3,
+     "avg_move_to_close_%": -1.37,
+     "median_move_%": -1.96
+    }
+   }
+  },
   "test": {
    "base_rate": 0.222,
    "auc_with_shape": 0.895,
@@ -161,6 +221,66 @@
   "test_from": "2025-12-05",
   "train_periods": 4364,
   "test_periods": 2962,
+  "recommend_rule": {
+   "min_confirmations": 5,
+   "min_prob": 0
+  },
+  "recommend_test": {
+   "rule": {
+    "min_confirmations": 5,
+    "min_prob": 0
+   },
+   "with_rule": {
+    "signals": 123,
+    "completed": 0.276,
+    "avg_move_to_close_%": -0.43,
+    "median_move_%": -0.54
+   },
+   "all_mid_period_eligible": {
+    "signals": 2380,
+    "completed": 0.092,
+    "avg_move_to_close_%": -0.17,
+    "median_move_%": -0.22
+   },
+   "by_confirmations": {
+    "0": {
+     "signals": 2380,
+     "completed": 0.092,
+     "avg_move_to_close_%": -0.17,
+     "median_move_%": -0.22
+    },
+    "1": {
+     "signals": 1766,
+     "completed": 0.112,
+     "avg_move_to_close_%": -0.35,
+     "median_move_%": -0.32
+    },
+    "2": {
+     "signals": 1133,
+     "completed": 0.132,
+     "avg_move_to_close_%": -0.54,
+     "median_move_%": -0.5
+    },
+    "3": {
+     "signals": 772,
+     "completed": 0.149,
+     "avg_move_to_close_%": -0.68,
+     "median_move_%": -0.62
+    },
+    "4": {
+     "signals": 447,
+     "completed": 0.172,
+     "avg_move_to_close_%": -0.61,
+     "median_move_%": -0.62
+    },
+    "5": {
+     "signals": 123,
+     "completed": 0.276,
+     "avg_move_to_close_%": -0.43,
+     "median_move_%": -0.54
+    }
+   }
+  },
   "test": {
    "base_rate": 0.2,
    "auc_with_shape": 0.888,
@@ -348,6 +468,66 @@
   "test_from": "2025-12-09",
   "train_periods": 21398,
   "test_periods": 12973,
+  "recommend_rule": {
+   "min_confirmations": 5,
+   "min_prob": 0
+  },
+  "recommend_test": {
+   "rule": {
+    "min_confirmations": 5,
+    "min_prob": 0
+   },
+   "with_rule": {
+    "signals": 531,
+    "completed": 0.271,
+    "avg_move_to_close_%": 0.07,
+    "median_move_%": -0.04
+   },
+   "all_mid_period_eligible": {
+    "signals": 11136,
+    "completed": 0.062,
+    "avg_move_to_close_%": 0.07,
+    "median_move_%": 0.03
+   },
+   "by_confirmations": {
+    "0": {
+     "signals": 11136,
+     "completed": 0.062,
+     "avg_move_to_close_%": 0.07,
+     "median_move_%": 0.03
+    },
+    "1": {
+     "signals": 6895,
+     "completed": 0.091,
+     "avg_move_to_close_%": 0.08,
+     "median_move_%": 0.03
+    },
+    "2": {
+     "signals": 5109,
+     "completed": 0.105,
+     "avg_move_to_close_%": 0.08,
+     "median_move_%": 0.02
+    },
+    "3": {
+     "signals": 3707,
+     "completed": 0.115,
+     "avg_move_to_close_%": 0.09,
+     "median_move_%": 0.02
+    },
+    "4": {
+     "signals": 1987,
+     "completed": 0.15,
+     "avg_move_to_close_%": 0.02,
+     "median_move_%": -0.03
+    },
+    "5": {
+     "signals": 531,
+     "completed": 0.271,
+     "avg_move_to_close_%": 0.07,
+     "median_move_%": -0.04
+    }
+   }
+  },
   "test": {
    "base_rate": 0.169,
    "auc_with_shape": 0.932,
@@ -474,6 +654,6 @@
    ]
   }
  },
- "_built": "2026-12-05 10:32 IST",
+ "_built": "2026-12-05 10:40 IST",
  "_stocks": 218
 }
