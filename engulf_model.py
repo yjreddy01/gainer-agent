@@ -156,6 +156,7 @@ def paths_for(sym_daily, sym_hourly, tf, market=None):
         c["prev_vol"] = float(pg["Volume"].mean()) if pg is not None and "Volume" in pg else 0.0
         c["sma50"] = sma_for_bars(sma_prev, g.index)
         vols = g["Volume"].values.astype(float) if "Volume" in g else np.zeros(len(g))
+        c["dates"] = pd.DatetimeIndex(g.index).tz_localize(None).normalize().values
         yield start, row, g["Close"].values.astype(float), f, vols, c
 
 
@@ -265,6 +266,81 @@ def first_signals(df, tf, min_conf, p_min, ma_gate=None, q_gate=False):
     return m.sort_values("k").groupby(["sym", "start"], as_index=False).first()
 
 
+# --------------------------------------------------------------------------- trade simulation
+HOLD_DAYS = {"monthly": 20, "weekly": 5, "daily": 3}       # time exit, trading days after the entry day
+MIN_RISK = {"monthly": 0.02, "weekly": 0.01, "daily": 0.005}
+TARGET_R = (1.0, 1.5, 2.0, 3.0)
+COST = 0.001                                               # round-trip cost, fraction of entry
+
+
+def trade_levels(entry, low_so_far, tf, k_r):
+    stop = min(low_so_far, entry * (1 - MIN_RISK[tf]))
+    risk = entry - stop
+    return stop, entry + k_r * risk, risk
+
+
+def simulate(sig, daily, tf, k_r):
+    """Add trade outcome columns: R multiple, % return, exit reason. Stop is assumed first if both hit."""
+    if sig.empty:
+        return sig
+    out = []
+    for _, r in sig.iterrows():
+        d = daily.get(r["sym"])
+        if d is None:
+            continue
+        idx = pd.DatetimeIndex(d.index).tz_localize(None).normalize()
+        after = np.where(idx > pd.Timestamp(r["entry_date"]))[0][:HOLD_DAYS[tf]]
+        if len(after) < HOLD_DAYS[tf]:
+            continue                                        # not enough future data (recent signals)
+        stop, target, risk = trade_levels(r["entry"], r["low_so_far"], tf, k_r)
+        op, lo, hi, cl = (d[c].values[after] for c in ("Open", "Low", "High", "Close"))
+        exit_px, why = cl[-1], "time"
+        for j in range(len(after)):
+            if op[j] <= stop:                                # gapped through the stop: filled at the open
+                exit_px, why = op[j], "stop"
+                break
+            if op[j] >= target:                              # gapped through the target: filled at the open
+                exit_px, why = op[j], "target"
+                break
+            if lo[j] <= stop:
+                exit_px, why = stop, "stop"
+                break
+            if hi[j] >= target:
+                exit_px, why = target, "target"
+                break
+        pct = exit_px / r["entry"] - 1 - COST
+        out.append({**r.to_dict(), "exit": why, "trade_pct": pct, "R": pct * r["entry"] / risk})
+    return pd.DataFrame(out)
+
+
+def trade_stats(t):
+    if t is None or t.empty:
+        return {"trades": 0}
+    gains, losses = t.loc[t["R"] > 0, "R"].sum(), -t.loc[t["R"] < 0, "R"].sum()
+    return {"trades": int(len(t)), "win_rate": round(float((t["R"] > 0).mean()), 3),
+            "avg_R": round(float(t["R"].mean()), 3), "avg_trade_%": round(float(t["trade_pct"].mean() * 100), 2),
+            "profit_factor": round(float(gains / losses), 2) if losses > 0 else None,
+            "hit_target": round(float((t["exit"] == "target").mean()), 3),
+            "hit_stop": round(float((t["exit"] == "stop").mean()), 3)}
+
+
+def choose_trade_rule(train, tf, daily, ma_gate, q_gate):
+    """Pick min confirmations, min probability and target multiple on TRAINING data by average R."""
+    base = first_signals(train, tf, 0, 0, ma_gate, q_gate)
+    floor = max(15, int(0.05 * len(base)))
+    best, best_r = None, -9
+    for c in range(0, len(CONF_CHECKS) + 1):
+        for pm in (0, .3, .4, .5, .6):
+            sig = first_signals(train, tf, c, pm, ma_gate, q_gate)
+            if len(sig) < floor:
+                continue
+            for k_r in TARGET_R:
+                st = trade_stats(simulate(sig, daily, tf, k_r))
+                if st["trades"] >= floor and st["avg_R"] > best_r + 0.01:
+                    best, best_r = {"min_confirmations": c, "min_prob": pm, "target_R": k_r}, st["avg_R"]
+    return best or {"min_confirmations": 3, "min_prob": 0.4, "target_R": 2.0}
+
+
 def rule_stats(sig):
     if sig.empty:
         return {"signals": 0, "completed": None, "avg_move_to_close_%": None, "median_move_%": None}
@@ -332,7 +408,9 @@ def collect(daily, hourly, tf, base, period_filter=None, market=None):
             for k in range(TF[tf]["min_bars"], len(closes)):          # never include the final bar
                 ft = features(closes[:k], f[:k], row, base_for(base, sym), vols[:k], ctx)
                 ft.update({"sym": sym, "start": start, "k": k, "win": int(row["win"]),
-                           "ret": float(row["Close"] / closes[k - 1] - 1)})   # move left to period close
+                           "ret": float(row["Close"] / closes[k - 1] - 1),    # move left to period close
+                           "entry": float(closes[k - 1]), "low_so_far": float(np.min(closes[:k])),
+                           "entry_date": ctx["dates"][k - 1]})
                 rows.append(ft)
     return pd.DataFrame(rows)
 
@@ -436,6 +514,22 @@ def build(daily, hourly, test_frac=1 / 3, market=None):
                     te, tf, rule_nogate["min_confirmations"], rule_nogate["min_prob"]))},
                 "by_confirmations": {str(c): rule_stats(first_signals(te, tf, c, 0, MA50_GATE)) for c in range(6)},
             }
+            # ---- trade-based rule: chosen on training data by average R (profit per unit of risk)
+            trule = choose_trade_rule(tr, tf, daily, MA50_GATE, qg)
+            trule.update({"ma50_gate": MA50_GATE, "quarter_first_month": qg, "hold_days": HOLD_DAYS[tf],
+                          "min_risk": MIN_RISK[tf], "cost": COST})
+            res["trade_rule"] = trule
+            t_sig = first_signals(te, tf, trule["min_confirmations"], trule["min_prob"], MA50_GATE, qg)
+            t_old = first_signals(te, tf, rule["min_confirmations"], rule["min_prob"], MA50_GATE, qg)
+            t_all = first_signals(te, tf, 0, 0, MA50_GATE, qg)
+            res["trade_test"] = {
+                "rule": trule,
+                "trade_rule": trade_stats(simulate(t_sig, daily, tf, trule["target_R"])),
+                "completion_rule_same_exits": trade_stats(simulate(t_old, daily, tf, trule["target_R"])),
+                "all_candidates_same_exits": trade_stats(simulate(t_all, daily, tf, trule["target_R"])),
+                "train": trade_stats(simulate(first_signals(tr, tf, trule["min_confirmations"], trule["min_prob"],
+                                                            MA50_GATE, qg), daily, tf, trule["target_R"])),
+            }
             res["test"] = {
                 "base_rate": round(float(y.mean()), 3),
                 "auc_with_shape": round(auc(y, p_full), 3), "auc_without_shape": round(auc(y, p_base), 3),
@@ -503,6 +597,7 @@ def current_state(sym_daily, sym_hourly, tf, base, market=None):
                "prev_open": round(float(prev["Open"]), 2), "prev_close": round(float(prev["Close"]), 2),
                "open": round(float(cur["Open"]), 2),
                "need_%": round(float((prev["Open"] / closes[-1] - 1) * 100), 2),
+               "low_so_far": float(np.min(closes)),
                "sma50": round(float(closes[-1] / (1 + ft["ma50_now"])), 2)
                if np.isfinite(ft["ma50_now"]) else None})
     return ft

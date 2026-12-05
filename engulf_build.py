@@ -78,6 +78,12 @@ def main():
                      "auc_without_shape": t.get("auc_without_shape"),
                      "mid_p60_signals": mp.get("signals"), "mid_p60_completed": mp.get("completed"),
                      "mid_all_completed": mp.get("all_eligible")})
+        tt = m.get("trade_test", {}).get("trade_rule", {})
+        rows[-1].update({"trade_rule": json.dumps(m.get("trade_rule")), "trades": tt.get("trades"),
+                         "trade_win_rate": tt.get("win_rate"), "avg_R": tt.get("avg_R"),
+                         "avg_trade_%": tt.get("avg_trade_%"), "profit_factor": tt.get("profit_factor")})
+        lines.append(f"{tf} trades: {tt.get('trades')} | win {tt.get('win_rate')} | avg R {tt.get('avg_R')} | "
+                     f"avg {tt.get('avg_trade_%')}% | PF {tt.get('profit_factor')}")
         lines.append(f"{tf}: {m['completed_examples']} engulfings | test base {t.get('base_rate')} | "
                      f"AUC {t.get('auc_with_shape')} (no shape {t.get('auc_without_shape')}) | "
                      f"p>=60% mid-period: {mp.get('completed')} of {mp.get('signals')}")
