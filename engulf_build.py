@@ -47,11 +47,20 @@ def main():
     market = nifty("5y")
     try:
         import oi_data
-        em.set_oi(oi_data.oi_by_symbol())
+        _oi = oi_data.oi_by_symbol()
+        em.set_oi(_oi)
+        em.set_oi_raw(_oi)
         print(f"[info] OI loaded for {len(em.OI)} stocks")
     except Exception as e:
         print(f"[warn] no OI data: {e}")
     model = em.build(daily, hourly, market=market)
+    try:
+        ob = em.oi_baselines(daily, recent_from=pd.Timestamp.now() - pd.Timedelta(days=365))
+        with open("signals/engulf_oi_baselines.json", "w") as f:
+            json.dump(ob, f, indent=1)
+        print(f"[info] OI baselines: monthly {ob['monthly']['completed']} engulfings, daily {ob['daily']['completed']}")
+    except Exception as e:
+        print(f"[warn] OI baselines failed: {e}")
     post = em.post_curves(daily)
     for tf, v in post.items():
         model.setdefault(tf, {})["post"] = v

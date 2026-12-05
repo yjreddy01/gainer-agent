@@ -766,3 +766,105 @@ def walk_forward(rows, tf, daily, min_train_years=0.9):
                         "years_profitable": sum(1 for v in per_year.values()
                                                 if v["picks"].get("avg_R", -1) > 0)}
     return out
+
+
+# --------------------------------------------------------------------------- OI baselines
+OI_RAW = {}      # {symbol: total futures OI by date, same-day (end of day) values}
+
+
+def set_oi_raw(oi_map):
+    global OI_RAW
+    OI_RAW = {s: v[~v.index.duplicated(keep="last")].sort_index() for s, v in (oi_map or {}).items()}
+
+
+def _corr(a, b):
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    return float(np.corrcoef(a, b)[0, 1]) if np.std(a) > 0 and np.std(b) > 0 else 0.0
+
+
+def oi_baselines(daily, recent_from=None, n=20, win=5):
+    """
+    MONTHLY: OI path through every completed engulfing month (20 points): 0-100 shape and % change vs the
+             previous month's last OI; same for eligible months that FAILED to engulf.
+    DAILY:   OI and price around each daily engulfing, days -win..+win, % change vs the day before (day -1).
+    Plus the 3 recent completed engulfings whose OI path is closest to the OI baseline (with price paths).
+    """
+    recent_from = pd.Timestamp(recent_from) if recent_from else None
+    grid = np.arange(1, n + 1) / n
+    m_win, m_fail, m_ex, d_win, d_fail, d_ex = [], [], [], [], [], []
+    for sym, d in daily.items():
+        oi = OI_RAW.get(sym)
+        if oi is None or len(oi) < 100:
+            continue
+        d = d.dropna(subset=["Open", "Close"])
+        di = pd.DatetimeIndex(d.index).tz_localize(None).normalize()
+        oiv = asof_values(oi, di)                                 # same-day OI for each trading day
+        c, o = d["Close"].values, d["Open"].values
+        # ---- monthly
+        p = period_ohlc(d, "monthly")
+        keys = period_key(d.index, "monthly")
+        pos = pd.Series(np.arange(len(d)), index=keys)
+        first, last = pos.groupby(level=0).first(), pos.groupby(level=0).last()
+        starts = list(first.index)
+        for a, b in zip(starts, starts[1:]):
+            pO, pC, O, C = o[first[a]], c[last[a]], o[first[b]], c[last[b]]
+            if not (pC < pO and O <= pC):
+                continue
+            i0, i1 = first[b], last[b]
+            base_oi = oiv[first[b] - 1] if first[b] >= 1 else np.nan
+            seg_oi, seg_px = oiv[i0:i1 + 1], c[i0:i1 + 1]
+            if not np.isfinite(base_oi) or base_oi <= 0 or np.isnan(seg_oi).any() or len(seg_oi) < 15:
+                continue
+            f = bar_fractions(d.index[i0:i1 + 1], "monthly", b)
+            oi_pct = np.interp(grid, f, seg_oi / base_oi * 100 - 100)
+            px_pct = np.interp(grid, f, seg_px / pC * 100 - 100)
+            rec = (oi_pct, scale100(np.interp(grid, f, seg_oi)), px_pct)
+            if C >= pO:
+                m_win.append(rec)
+                if recent_from is None or b >= recent_from:
+                    m_ex.append({"symbol": sym, "month": str(b.date()), "oi_pct": oi_pct, "px_pct": px_pct,
+                                 "oi_shape": rec[1], "price_shape": scale100(np.interp(grid, f, seg_px))})
+            else:
+                m_fail.append(rec)
+        # ---- daily (event window around the engulfing day)
+        for i in range(win + 1, len(d) - win):
+            pO, pC, O, C = o[i - 1], c[i - 1], o[i], c[i]
+            if not (pC < pO and O <= pC):
+                continue
+            ref_oi, ref_px = oiv[i - 1], c[i - 1]
+            w_oi, w_px = oiv[i - win:i + win + 1], c[i - win:i + win + 1]
+            if not np.isfinite(ref_oi) or ref_oi <= 0 or np.isnan(w_oi).any():
+                continue
+            rec = (w_oi / ref_oi * 100 - 100, w_px / ref_px * 100 - 100)
+            if C >= pO:
+                d_win.append(rec)
+                if recent_from is None or di[i] >= recent_from:
+                    d_ex.append({"symbol": sym, "day": str(di[i].date()), "oi_pct": rec[0], "px_pct": rec[1]})
+            else:
+                d_fail.append(rec)
+    r = lambda x: [round(float(v), 2) for v in x]
+    med = lambda rows, j: r(np.median(np.array([x[j] for x in rows]), 0)) if rows else None
+    out = {"monthly": {"points": n, "completed": len(m_win), "failed": len(m_fail),
+                       "oi_pct_median": med(m_win, 0), "oi_shape_mean": r(np.mean([x[1] for x in m_win], 0)) if m_win else None,
+                       "price_pct_median": med(m_win, 2),
+                       "failed_oi_pct_median": med(m_fail, 0), "failed_price_pct_median": med(m_fail, 2)},
+           "daily": {"window": list(range(-win, win + 1)), "completed": len(d_win), "failed": len(d_fail),
+                     "oi_pct_median": med(d_win, 0), "price_pct_median": med(d_win, 1),
+                     "failed_oi_pct_median": med(d_fail, 0), "failed_price_pct_median": med(d_fail, 1)}}
+    mb, db = out["monthly"]["oi_pct_median"], out["daily"]["oi_pct_median"]
+    for ex, bl, key in ((m_ex, mb, "monthly"), (d_ex, db, "daily")):
+        if not ex or bl is None:
+            continue
+        for e in ex:
+            e["match"] = _corr(e["oi_pct"], bl)
+        best, seen = [], set()
+        for e in sorted(ex, key=lambda e: -e["match"]):
+            if e["symbol"] in seen:
+                continue
+            seen.add(e["symbol"])
+            best.append({k: (r(v) if isinstance(v, np.ndarray) else (round(v, 3) if isinstance(v, float) else v))
+                         for k, v in e.items()})
+            if len(best) == 3:
+                break
+        out[key]["examples"] = best
+    return out
