@@ -121,6 +121,35 @@ def controls(daily):
 
 
 FORM_DAYS = 10            # trading days shown before entry (the red week + the engulfing week)
+OI_FILE = "signals/oi_futures.csv.gz"   # total stock-futures OI, all expiries (oi_data.py)
+
+
+def load_oi():
+    """date x symbol table of stock-futures OI, or None if the cache is missing."""
+    if not os.path.exists(OI_FILE):
+        return None
+    o = pd.read_csv(OI_FILE, parse_dates=["date"])
+    return o.pivot_table(index="date", columns="symbol", values="oi", aggfunc="last").sort_index()
+
+
+def oi_path(oi, sym, dates, i_entry):
+    """OI on each trading day in `dates` as % change from the entry day's OI (None where missing)."""
+    if oi is None or sym not in oi.columns:
+        return None
+    s = oi[sym].reindex(dates)
+    base = s.iloc[i_entry]
+    if not base or pd.isna(base) or s.notna().mean() < 0.8:
+        return None
+    return [None if pd.isna(v) else round(float(np.clip(v / base * 100 - 100, -100, 200)), 2) for v in s.values]
+
+
+def oi_reading(dp, doi):
+    """Price/OI reading over the last few days."""
+    if dp is None or doi is None:
+        return None
+    if dp >= 0:
+        return "Long buildup" if doi > 0 else "Short covering"
+    return "Short buildup" if doi > 0 else "Long unwinding"
 
 
 def probability_feed(daily, t, max_open_weeks=13):
@@ -133,6 +162,8 @@ def probability_feed(daily, t, max_open_weeks=13):
     baseline_form   average shape of the last 10 trading days up to entry, scaled 0-100 (min-max).
     trades          qualifiers from the last 13 weeks with their own paths, live status and probability."""
     post, form, hit_day = [], [], []
+    oi = load_oi()
+    oi_rows = []                                             # (hit_10%, path from day -9 to 65)
     for _, r in t.iterrows():
         d = daily.get(r["symbol"])
         if d is None:
@@ -149,6 +180,10 @@ def probability_feed(daily, t, max_open_weeks=13):
                 form.append((f - f.min()) / (f.max() - f.min()) * 100)
         if r["complete"]:
             post.append(c[i:i + MAX_DAYS + 1] / c[i] * 100 - 100)
+            if i >= FORM_DAYS - 1 and i + MAX_DAYS < len(d):
+                op = oi_path(oi, r["symbol"], idx[i - FORM_DAYS + 1:i + MAX_DAYS + 1], FORM_DAYS - 1)
+                if op is not None:
+                    oi_rows.append((bool(r["hit_10%"]), op))
             hit_day.append(r["trading_days_to_10%"] if r["hit_10%"] else None)
     post = np.array([p for p in post if len(p) == MAX_DAYS + 1])
     days = list(range(MAX_DAYS + 1))
@@ -176,6 +211,7 @@ def probability_feed(daily, t, max_open_weeks=13):
             "p_hit_given": p_hit_given,
             "baseline_form": {"day": list(range(-FORM_DAYS + 1, 1)),
                               "mean": rnd(np.mean(form, 0)) if form else [], "n": len(form)},
+            "baseline_oi": oi_baseline(oi_rows),
             "trades": []}
     cutoff = (pd.Timestamp.now() - pd.Timedelta(weeks=max_open_weeks)).strftime("%Y-%m-%d")
     for _, r in t[t["entry_date"] >= cutoff].sort_values("entry_date", ascending=False).iterrows():
@@ -193,7 +229,16 @@ def probability_feed(daily, t, max_open_weeks=13):
                   "Expired" if dd >= MAX_DAYS else "Open")
         base_now = feed["baseline_post"]["mean"][dd] if feed["baseline_post"]["mean"] else None
         now_ret = round(float(path[-1] / e * 100 - 100), 2)
+        i0 = max(0, i - FORM_DAYS + 1)
+        op = oi_path(oi, r["symbol"], idx[i0:i + dd + 1], i - i0)
+        oi_5d = None
+        if op:
+            v = [x for x in op[-6:] if x is not None]
+            oi_5d = round(v[-1] - v[0], 2) if len(v) >= 2 else None
+        px_5d = round(float(path[-1] / path[max(0, len(path) - 6)] * 100 - 100), 2) if dd else None
         feed["trades"].append({
+            "oi_path_%": op, "oi_x0": -(i - i0), "oi_now_%": (op[-1] if op else None),
+            "oi_5d_pts": oi_5d, "price_5d_%": px_5d, "oi_reading": oi_reading(px_5d, oi_5d),
             "symbol": r["symbol"], "week_of": r["week_of"], "entry_date": r["entry_date"], "entry": e,
             "target": float(r["target_10%"]), "support": float(r["q_support"]),
             "resistance": float(r["q_resistance"]), "quarter": r["prev_quarter"],
@@ -209,6 +254,21 @@ def probability_feed(daily, t, max_open_weeks=13):
             "path_%": rnd(path / e * 100 - 100),
             "form": rnd(form_s)})
     return feed
+
+
+def oi_baseline(rows):
+    """Median OI path (% vs entry-day OI) of past qualifiers: all, those that hit +10%, those that did not."""
+    day = list(range(-FORM_DAYS + 1, MAX_DAYS + 1))
+    out = {"day": day}
+    for name, keep in (("all", lambda h: True), ("hit", lambda h: h), ("miss", lambda h: not h)):
+        m = np.array([[np.nan if v is None else v for v in p] for h, p in rows if keep(h)], dtype=float)
+        out[name] = [None if np.isnan(x) else round(float(x), 2) for x in np.nanmedian(m, 0)] if len(m) else []
+        out["n_" + name] = int(len(m))
+    if len(rows):
+        m = np.array([[np.nan if v is None else v for v in p] for _, p in rows], dtype=float)
+        out["p25"] = [round(float(x), 2) for x in np.nanpercentile(m, 25, 0)]
+        out["p75"] = [round(float(x), 2) for x in np.nanpercentile(m, 75, 0)]
+    return out
 
 
 def summary(t):

@@ -3,7 +3,7 @@ name: Weekly engulfing near quarterly support (+10% target)
 on:
   schedule:
     - cron: "45 1 * * 6"          # Saturday 7:15 AM IST, after the week closes
-    - cron: "45 10 * * 1-5"       # weekdays 4:15 PM IST: refresh the Probability Trades feed only
+    - cron: "45 14 * * 1-5"       # weekdays 8:15 PM IST (after the 7 PM OI update): refresh the Probability Trades feed only
   push:
     paths: ["weekly_support_10pct.py"]
   workflow_dispatch:
@@ -30,7 +30,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          FEED_ONLY: ${{ github.event.schedule == '45 10 * * 1-5' && '1' || '0' }}
+          FEED_ONLY: ${{ github.event.schedule == '45 14 * * 1-5' && '1' || '0' }}
         run: python weekly_support_10pct.py
       - name: Save
         run: |
