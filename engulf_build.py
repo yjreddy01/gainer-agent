@@ -1,0 +1,63 @@
+"""
+Rebuild the bullish-engulfing baselines and probability model (weekly, Saturday morning).
+
+Downloads 3 years of daily and ~2 years of 1-hour bars (Yahoo's 1h limit) for the F&O stocks,
+builds the monthly / weekly / daily baselines, tests them on the most recent third of the
+history, and saves everything to signals/engulf_model.json (+ a readable summary CSV).
+
+    python engulf_build.py
+"""
+
+import datetime as dt
+import json
+import os
+
+import pandas as pd
+
+import engulf_model as em
+from monitor import retry, telegram, telegram_file
+from strategy import download, get_fo_symbols
+
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+OUT = "signals/engulf_model.json"
+
+
+def main():
+    symbols = get_fo_symbols()
+    daily = retry(download, symbols, "1d", "3y")
+    hourly = retry(download, symbols, "1h", "730d")
+    daily = {s: d for s, d in daily.items() if len(d) > 60}
+    hourly = {s: h for s, h in hourly.items() if s in daily and len(h) > 100}
+    print(f"[info] {len(daily)} stocks daily, {len(hourly)} stocks hourly")
+
+    model = em.build(daily, hourly)
+    model["_built"] = dt.datetime.now(IST).strftime("%Y-%m-%d %H:%M IST")
+    model["_stocks"] = len(daily)
+    os.makedirs("signals", exist_ok=True)
+    with open(OUT, "w") as f:
+        json.dump(model, f, indent=1)
+
+    rows, lines = [], []
+    for tf in ("monthly", "weekly", "daily"):
+        m = model.get(tf)
+        if not m:
+            continue
+        t = m.get("test", {})
+        mp = t.get("midperiod_p60", {})
+        rows.append({"timeframe": tf, "baseline_points": m["n_points"], "completed_examples": m["completed_examples"],
+                     "test_from": m["test_from"], "test_periods": m["test_periods"],
+                     "base_rate": t.get("base_rate"), "auc_with_shape": t.get("auc_with_shape"),
+                     "auc_without_shape": t.get("auc_without_shape"),
+                     "mid_p60_signals": mp.get("signals"), "mid_p60_completed": mp.get("completed"),
+                     "mid_all_completed": mp.get("all_eligible")})
+        lines.append(f"{tf}: {m['completed_examples']} engulfings | test base {t.get('base_rate')} | "
+                     f"AUC {t.get('auc_with_shape')} (no shape {t.get('auc_without_shape')}) | "
+                     f"p>=60% mid-period: {mp.get('completed')} of {mp.get('signals')}")
+    pd.DataFrame(rows).to_csv("signals/engulf_model_summary.csv", index=False)
+    print("\n".join(lines))
+    telegram("[Engulfing model rebuilt]\n" + "\n".join(lines))
+    telegram_file("signals/engulf_model_summary.csv", "Engulfing model - backtest summary")
+
+
+if __name__ == "__main__":
+    main()

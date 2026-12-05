@@ -1,0 +1,304 @@
+"""
+Bullish-engulfing baseline model
+================================
+
+Three timeframes, one idea:
+
+    MONTHLY  - previous month RED, this month opens at/below last month's close.
+               Path inside the month = DAILY closes.  Baseline = 20 points.
+    WEEKLY   - previous week RED, this week opens at/below last week's close.
+               Path inside the week = 1-HOUR closes.  Baseline = 35 points (5 days x 7 bars).
+    DAILY    - yesterday RED, today opens at/below yesterday's close.
+               Path inside the day = 1-HOUR closes.   Baseline = 7 points.
+
+"Win" (the label) = the period COMPLETES as a bullish engulfing: it closes at/above the
+previous period's open (open <= prev close is already true for every eligible period).
+
+Baseline = average shape (each path scaled 0-100) of all periods in the TRAINING years that
+completed as an engulfing. It is a fixed list of numbers and is never stretched to fit a stock;
+the stock's bars are placed on it by how far through the period they are.
+
+While a period is in progress we measure, at every completed bar:
+    t      - fraction of the period elapsed (0-1)
+    prog   - where price is between prev close (0) and prev open (1 = engulf reached)
+    shape  - correlation of the path so far with the baseline's matching part
+    body   - size of the previous red candle, % of its close
+    gap    - how far below prev close the period opened, as a fraction of the red body
+and a logistic model turns these into P(period completes as an engulfing).
+
+Honest testing: baselines and model are fitted on the older ~2/3 of the history and scored on
+the most recent ~1/3 they never saw. We also fit the same model WITHOUT the shape feature, so
+the report shows whether matching the baseline actually adds anything.
+"""
+
+import numpy as np
+import pandas as pd
+
+TF = {
+    "monthly": {"n": 20, "path": "daily", "min_bars": 3},
+    "weekly": {"n": 35, "path": "hourly", "min_bars": 4},
+    "daily": {"n": 7, "path": "hourly", "min_bars": 2},
+}
+BARS_PER_DAY = 7                     # Yahoo 1h bars: 9:15 10:15 11:15 12:15 13:15 14:15 15:15
+FEATURES = ["t", "prog", "prog_t", "shape", "shape_t", "body", "gap"]
+NO_SHAPE = ["t", "prog", "prog_t", "body", "gap"]
+
+
+# --------------------------------------------------------------------------- periods
+def period_key(idx, tf):
+    d = pd.DatetimeIndex(idx).tz_localize(None).normalize()
+    if tf == "monthly":
+        return d.to_period("M").start_time
+    if tf == "weekly":
+        return d - pd.to_timedelta(d.dayofweek, unit="D")          # Monday of that week
+    return d
+
+
+def period_ohlc(daily, tf):
+    """Period candles from DAILY bars (exchange open/close), indexed by period start."""
+    k = period_key(daily.index, tf)
+    g = daily.groupby(k)
+    return pd.DataFrame({"Open": g["Open"].first(), "High": g["High"].max(),
+                         "Low": g["Low"].min(), "Close": g["Close"].last()})
+
+
+def bar_fractions(path_idx, tf, start):
+    """Fraction of the period elapsed at each bar (calendar weekdays, so holidays just leave gaps)."""
+    d = pd.DatetimeIndex(path_idx).tz_localize(None)
+    days = d.normalize().values.astype("datetime64[D]")
+    s = np.datetime64(pd.Timestamp(start).date(), "D")
+    if tf == "monthly":
+        end = np.datetime64((pd.Timestamp(start) + pd.offsets.MonthBegin(1)).date(), "D")
+        total = np.busday_count(s, end)
+        return (np.busday_count(s, days) + 1) / total
+    # hourly paths: position of each bar inside its own day
+    pos = pd.Series(np.arange(len(d)), index=d).groupby(d.normalize()).cumcount().values
+    pos = np.minimum(pos, BARS_PER_DAY - 1)
+    if tf == "weekly":
+        return (np.busday_count(s, days) * BARS_PER_DAY + pos + 1) / (5 * BARS_PER_DAY)
+    return (pos + 1) / BARS_PER_DAY
+
+
+def eligible_periods(daily, tf):
+    """Rows where the previous period was red and this one opened at/below its close."""
+    p = period_ohlc(daily, tf)
+    p["pO"], p["pC"] = p["Open"].shift(1), p["Close"].shift(1)
+    e = p[(p["pC"] < p["pO"]) & (p["Open"] <= p["pC"])].copy()
+    e["win"] = (e["Close"] >= e["pO"]).astype(int)
+    return e
+
+
+def paths_for(sym_daily, sym_hourly, tf):
+    """Yield (period_start, period_row, path closes, path fractions) for eligible periods."""
+    e = eligible_periods(sym_daily, tf)
+    if e.empty:
+        return
+    src = sym_daily if TF[tf]["path"] == "daily" else sym_hourly
+    if src is None or src.empty:
+        return
+    keys = period_key(src.index, tf)
+    groups = {k: g for k, g in src.groupby(keys)}
+    for start, row in e.iterrows():
+        g = groups.get(start)
+        if g is None or len(g) < TF[tf]["min_bars"] + 1:
+            continue
+        f = bar_fractions(g.index, tf, start)
+        yield start, row, g["Close"].values.astype(float), f
+
+
+# --------------------------------------------------------------------------- baseline
+def scale100(a):
+    a = np.asarray(a, float)
+    rng = a.max() - a.min()
+    return np.zeros_like(a) if rng == 0 else (a - a.min()) / rng * 100
+
+
+def baseline_from(paths, n):
+    """Average 0-100 shape of completed engulfing paths, sampled at n evenly spaced points."""
+    grid = np.arange(1, n + 1) / n
+    rows = []
+    for closes, f in paths:
+        if len(closes) < 3:
+            continue
+        rows.append(scale100(np.interp(grid, f, closes)))
+    return np.round(np.mean(rows, axis=0), 1) if rows else None
+
+
+def baseline_at(base, f):
+    n = len(base)
+    return np.interp(f, np.arange(1, n + 1) / n, base)
+
+
+def shape_corr(closes, f, base):
+    if len(closes) < 4 or np.std(closes) == 0:
+        return 0.0
+    b = baseline_at(base, f)
+    if np.std(b) == 0:
+        return 0.0
+    return float(np.corrcoef(closes, b)[0, 1])
+
+
+def features(closes, f, row, base):
+    """Feature dict for a period observed up to its last bar in `closes`."""
+    body = row["pO"] - row["pC"]
+    x = closes[-1]
+    t = float(f[-1])
+    prog = float(np.clip((x - row["pC"]) / body, -3, 3))
+    shape = shape_corr(closes, f, base)
+    return {"t": t, "prog": prog, "prog_t": prog * t, "shape": shape, "shape_t": shape * t,
+            "body": float(np.log1p(body / row["pC"] * 100)),
+            "gap": float(np.clip((row["Open"] - row["pC"]) / body, -3, 0))}
+
+
+# --------------------------------------------------------------------------- logistic
+def fit_logit(X, y, l2=1.0, iters=50):
+    mu, sd = X.mean(0), X.std(0)
+    sd[sd == 0] = 1
+    Z = np.c_[np.ones(len(X)), (X - mu) / sd]
+    w = np.zeros(Z.shape[1])
+    R = np.eye(len(w)) * l2
+    R[0, 0] = 0
+    for _ in range(iters):
+        p = 1 / (1 + np.exp(-Z @ w))
+        g = Z.T @ (p - y) + R @ w
+        H = (Z * (p * (1 - p))[:, None]).T @ Z + R
+        step = np.linalg.solve(H, g)
+        w -= step
+        if np.abs(step).max() < 1e-6:
+            break
+    return {"w": w.tolist(), "mu": mu.tolist(), "sd": sd.tolist()}
+
+
+def predict(model, X):
+    Z = np.c_[np.ones(len(X)), (np.asarray(X) - model["mu"]) / model["sd"]]
+    return 1 / (1 + np.exp(-Z @ np.asarray(model["w"])))
+
+
+def auc(y, p):
+    y, p = np.asarray(y), np.asarray(p)
+    pos, neg = p[y == 1], p[y == 0]
+    if len(pos) == 0 or len(neg) == 0:
+        return float("nan")
+    r = pd.Series(np.r_[pos, neg]).rank().values
+    return float((r[:len(pos)].sum() - len(pos) * (len(pos) + 1) / 2) / (len(pos) * len(neg)))
+
+
+# --------------------------------------------------------------------------- training
+def collect(daily, hourly, tf, base, period_filter=None):
+    """Feature rows for every completed bar (except the last) of every eligible period."""
+    rows = []
+    for sym, d in daily.items():
+        h = hourly.get(sym) if hourly else None
+        for start, row, closes, f in paths_for(d, h, tf) or []:
+            if period_filter is not None and not period_filter(start):
+                continue
+            for k in range(TF[tf]["min_bars"], len(closes)):          # never include the final bar
+                ft = features(closes[:k], f[:k], row, base)
+                ft.update({"sym": sym, "start": start, "k": k, "win": int(row["win"])})
+                rows.append(ft)
+    return pd.DataFrame(rows)
+
+
+def winning_paths(daily, hourly, tf, period_filter=None):
+    out = []
+    for sym, d in daily.items():
+        h = hourly.get(sym) if hourly else None
+        for start, row, closes, f in paths_for(d, h, tf) or []:
+            if row["win"] == 1 and (period_filter is None or period_filter(start)):
+                out.append((closes, f))
+    return out
+
+
+def calibration(y, p, bins=(0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1.0001)):
+    df = pd.DataFrame({"y": y, "p": p})
+    df["bin"] = pd.cut(df["p"], bins, right=False)
+    t = df.groupby("bin", observed=True).agg(samples=("y", "size"), predicted=("p", "mean"), actual=("y", "mean"))
+    return [{"bin": str(i), "samples": int(r.samples), "predicted": round(float(r.predicted), 3),
+             "actual": round(float(r.actual), 3)} for i, r in t.iterrows()]
+
+
+def build(daily, hourly, test_frac=1 / 3):
+    """Fit + honestly test each timeframe. Returns a JSON-able model dict."""
+    out = {}
+    for tf, cfg in TF.items():
+        src = daily if cfg["path"] == "daily" else hourly
+        starts = sorted({period_key(df.index, tf)[0] for df in src.values() if len(df)}) if src else []
+        if not starts:
+            continue
+        first = min(starts)
+        last = max(period_key(df.index, tf)[-1] for df in src.values() if len(df))
+        cut = first + (last - first) * (1 - test_frac)
+        train_f, test_f = (lambda s, c=cut, a=first: a <= s < c), (lambda s, c=cut: s >= c)
+        # restrict daily-bar history for hourly-path timeframes to the hourly window
+        h_start = min(df.index[0] for df in hourly.values()).tz_localize(None).normalize() if hourly else None
+        if cfg["path"] == "hourly" and h_start is not None:
+            train_f = (lambda s, c=cut, a=h_start: a <= s < c)
+
+        base_train = baseline_from(winning_paths(daily, hourly, tf, train_f), cfg["n"])
+        if base_train is None:
+            continue
+        tr = collect(daily, hourly, tf, base_train, train_f)
+        te = collect(daily, hourly, tf, base_train, test_f)
+        res = {"n_points": cfg["n"], "test_from": str(cut.date()),
+               "train_periods": int(tr[["sym", "start"]].drop_duplicates().shape[0]) if len(tr) else 0,
+               "test_periods": int(te[["sym", "start"]].drop_duplicates().shape[0]) if len(te) else 0}
+        if len(tr) > 50 and len(te) > 50 and tr["win"].nunique() == 2:
+            m_full = fit_logit(tr[FEATURES].values, tr["win"].values)
+            m_base = fit_logit(tr[NO_SHAPE].values, tr["win"].values)
+            p_full, p_base = predict(m_full, te[FEATURES].values), predict(m_base, te[NO_SHAPE].values)
+            y = te["win"].values
+            brier = lambda p: float(np.mean((p - y) ** 2))
+            res["test"] = {
+                "base_rate": round(float(y.mean()), 3),
+                "auc_with_shape": round(auc(y, p_full), 3), "auc_without_shape": round(auc(y, p_base), 3),
+                "brier_with_shape": round(brier(p_full), 4), "brier_without_shape": round(brier(p_base), 4),
+                "brier_always_base_rate": round(brier(np.full_like(p_full, tr["win"].mean())), 4),
+                "calibration": calibration(y, p_full),
+                "shape_coef_sign": "positive" if m_full["w"][1 + FEATURES.index("shape")] > 0 else "negative",
+            }
+            # win rate of the scanner's typical shortlist: the top probability bucket at mid-period
+            mid = te[(te["t"] >= 0.4) & (te["t"] <= 0.6)].copy()
+            if len(mid):
+                mid["p"] = predict(m_full, mid[FEATURES].values)
+                hi = mid[mid["p"] >= 0.6]
+                res["test"]["midperiod_p60"] = {"signals": int(len(hi)),
+                                                "completed": round(float(hi["win"].mean()), 3) if len(hi) else None,
+                                                "all_eligible": round(float(mid["win"].mean()), 3)}
+        # live model: baseline + logistic refit on ALL history
+        all_f = (lambda s, a=h_start: s >= a) if (cfg["path"] == "hourly" and h_start is not None) else None
+        base_all = baseline_from(winning_paths(daily, hourly, tf, all_f), cfg["n"])
+        al = collect(daily, hourly, tf, base_all, all_f)
+        res["baseline"] = base_all.tolist()
+        res["baseline_train_only"] = base_train.tolist()
+        res["completed_examples"] = int(len(winning_paths(daily, hourly, tf, all_f)))
+        if len(al) > 50 and al["win"].nunique() == 2:
+            res["model"] = fit_logit(al[FEATURES].values, al["win"].values)
+        out[tf] = res
+    return out
+
+
+# --------------------------------------------------------------------------- live scoring
+def current_state(sym_daily, sym_hourly, tf, base):
+    """Features for the period in progress right now (None if not eligible or too few bars)."""
+    p = period_ohlc(sym_daily, tf)
+    if len(p) < 2:
+        return None
+    cur, prev = p.iloc[-1], p.iloc[-2]
+    if not (prev["Close"] < prev["Open"] and cur["Open"] <= prev["Close"]):
+        return None
+    start = p.index[-1]
+    src = sym_daily if TF[tf]["path"] == "daily" else sym_hourly
+    if src is None or src.empty:
+        return None
+    g = src[period_key(src.index, tf) == start]
+    if len(g) < TF[tf]["min_bars"]:
+        return None
+    closes = g["Close"].values.astype(float)
+    f = bar_fractions(g.index, tf, start)
+    row = {"Open": cur["Open"], "pO": prev["Open"], "pC": prev["Close"]}
+    ft = features(closes, f, row, np.asarray(base))
+    ft.update({"period_start": str(start.date()), "bars": len(closes), "last": round(float(closes[-1]), 2),
+               "prev_open": round(float(prev["Open"]), 2), "prev_close": round(float(prev["Close"]), 2),
+               "open": round(float(cur["Open"]), 2),
+               "need_%": round(float((prev["Open"] / closes[-1] - 1) * 100), 2)})
+    return ft

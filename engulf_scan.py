@@ -1,0 +1,107 @@
+"""
+Daily bullish-engulfing scan (1:20 PM IST, after the 12:15 1-hour candle closes).
+
+For every F&O stock, and for each timeframe:
+    MONTHLY  last month red, this month opened at/below its close  -> daily path vs monthly baseline
+    WEEKLY   last week red,  this week opened at/below its close   -> 1h path vs weekly baseline
+    DAILY    yesterday red,  today opened at/below its close       -> 1h path vs daily baseline
+it scores how closely the path so far follows the baseline and estimates the probability that the
+period COMPLETES as a bullish engulfing (close at/above the previous period's open).
+
+Output: signals/engulf_scan_<date>.csv (all eligible stocks, all timeframes) and a Telegram
+message with the top picks per timeframe plus stocks eligible on 2+ timeframes.
+
+    python engulf_scan.py          # normal run
+    python engulf_scan.py --force  # run even if today's market data looks stale
+"""
+
+import datetime as dt
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+import engulf_model as em
+from monitor import retry, telegram, telegram_file
+from strategy import download, get_fo_symbols
+
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+MODEL = "signals/engulf_model.json"
+TOP = int(os.getenv("ENGULF_TOP", "8"))
+LABEL = {"monthly": "Monthly", "weekly": "Weekly", "daily": "Daily"}
+
+
+def main():
+    now = dt.datetime.now(IST)
+    if not os.path.exists(MODEL):
+        sys.exit("[error] signals/engulf_model.json missing - run engulf_build.py first")
+    model = json.load(open(MODEL))
+    symbols = get_fo_symbols()
+    daily = retry(download, symbols, "1d", "4mo")
+    hourly = retry(download, symbols, "1h", "30d")
+    last = max(df.index[-1].date() for df in daily.values())
+    if last != now.date() and "--force" not in sys.argv:
+        print(f"[info] No data for today yet (latest {last}) - market holiday? Nothing to do.")
+        return
+
+    rows = []
+    for tf in ("monthly", "weekly", "daily"):
+        m = model.get(tf)
+        if not m or "model" not in m:
+            continue
+        base = np.asarray(m["baseline"])
+        for s, d in daily.items():
+            st = em.current_state(d, hourly.get(s), tf, base)
+            if st is None:
+                continue
+            st["p"] = float(em.predict(m["model"], np.array([[st[c] for c in em.FEATURES]]))[0])
+            st.update({"symbol": s, "timeframe": tf})
+            rows.append(st)
+    df = pd.DataFrame(rows)
+    os.makedirs("signals", exist_ok=True)
+    out = f"signals/engulf_scan_{last}.csv"
+    if df.empty:
+        pd.DataFrame().to_csv(out, index=False)
+        telegram(f"[Engulfing scan] {last:%d %b}: no eligible stocks today.")
+        return
+
+    df["prob_%"] = (df["p"] * 100).round(1)
+    df["shape_match"] = df["shape"].round(2)
+    df["elapsed_%"] = (df["t"] * 100).round(0)
+    df["engulf_progress_%"] = (df["prog"] * 100).round(0)
+    n_tf = df.groupby("symbol")["timeframe"].nunique()
+    df["timeframes_eligible"] = df["symbol"].map(n_tf)
+    cols = ["symbol", "timeframe", "prob_%", "shape_match", "engulf_progress_%", "elapsed_%", "last",
+            "prev_open", "prev_close", "open", "need_%", "bars", "period_start", "timeframes_eligible"]
+    df = df.sort_values(["timeframe", "prob_%"], ascending=[True, False])[cols]
+    df.to_csv(out, index=False)
+
+    msg = [f"[Engulfing scan] {last:%d %b} {now:%H:%M}",
+           "Prob = chance the period closes as a bullish engulfing (at/above last period's open)."]
+    for tf in ("monthly", "weekly", "daily"):
+        sub = df[df["timeframe"] == tf].head(TOP)
+        t = model.get(tf, {}).get("test", {})
+        msg.append(f"\n{LABEL[tf]} ({(df['timeframe'] == tf).sum()} eligible; backtest base rate "
+                   f"{round(100 * t['base_rate']) if t.get('base_rate') is not None else '-'}%):")
+        for _, r in sub.iterrows():
+            msg.append(f"  {r['symbol']:<11} {r['prob_%']:>5}%  match {r['shape_match']:+.2f}  "
+                       f"need {r['need_%']:+.1f}% to {r['prev_open']}")
+        if sub.empty:
+            msg.append("  -")
+    multi = (df[df["timeframes_eligible"] >= 2].groupby("symbol")
+             .agg(tfs=("timeframe", lambda x: "/".join(sorted(x))), best=("prob_%", "max"))
+             .sort_values("best", ascending=False).head(TOP))
+    if len(multi):
+        msg.append("\nEligible on 2+ timeframes:")
+        msg += [f"  {s:<11} {r['tfs']}  best {r['best']}%" for s, r in multi.iterrows()]
+    msg.append("\nScanner only - not a trade recommendation.")
+    text = "\n".join(msg)
+    print(text)
+    telegram(text)
+    telegram_file(out, f"Engulfing scan - {last:%d %b} - {len(df)} rows")
+
+
+if __name__ == "__main__":
+    main()
