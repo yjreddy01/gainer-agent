@@ -798,7 +798,7 @@ def oi_baselines(daily, recent_from=None, n=20, win=5):
             continue
         d = d.dropna(subset=["Open", "Close"])
         di = pd.DatetimeIndex(d.index).tz_localize(None).normalize()
-        oiv = asof_values(oi, di)                                 # same-day OI for each trading day
+        oiv = oi.reindex(di).values.astype(float)                 # same-day OI; NaN where NSE data is missing
         c, o = d["Close"].values, d["Open"].values
         # ---- monthly
         p = period_ohlc(d, "monthly")
@@ -813,17 +813,20 @@ def oi_baselines(daily, recent_from=None, n=20, win=5):
             i0, i1 = first[b], last[b]
             base_oi = oiv[first[b] - 1] if first[b] >= 1 else np.nan
             seg_oi, seg_px = oiv[i0:i1 + 1], c[i0:i1 + 1]
-            if not np.isfinite(base_oi) or base_oi <= 0 or np.isnan(seg_oi).any() or len(seg_oi) < 15:
+            ok = np.isfinite(seg_oi)
+            if not np.isfinite(base_oi) or base_oi <= 0 or ok.mean() < 0.85 or len(seg_oi) < 15:
                 continue
             f = bar_fractions(d.index[i0:i1 + 1], "monthly", b)
-            oi_pct = np.interp(grid, f, seg_oi / base_oi * 100 - 100)
+            oi_pct = np.interp(grid, f[ok], seg_oi[ok] / base_oi * 100 - 100)
             px_pct = np.interp(grid, f, seg_px / pC * 100 - 100)
-            rec = (oi_pct, scale100(np.interp(grid, f, seg_oi)), px_pct)
+            rec = (oi_pct, scale100(np.interp(grid, f[ok], seg_oi[ok])), px_pct)
             if C >= pO:
                 m_win.append(rec)
                 if recent_from is None or b >= recent_from:
                     m_ex.append({"symbol": sym, "month": str(b.date()), "oi_pct": oi_pct, "px_pct": px_pct,
-                                 "oi_shape": rec[1], "price_shape": scale100(np.interp(grid, f, seg_px))})
+                                 "oi_shape": rec[1], "price_shape": scale100(np.interp(grid, f, seg_px)),
+                                 "dates": [str(x.date()) for x in di[i0:i1 + 1]],
+                                 "oi_raw": seg_oi, "close_raw": seg_px})
             else:
                 m_fail.append(rec)
         # ---- daily (event window around the engulfing day)
@@ -839,17 +842,22 @@ def oi_baselines(daily, recent_from=None, n=20, win=5):
             if C >= pO:
                 d_win.append(rec)
                 if recent_from is None or di[i] >= recent_from:
-                    d_ex.append({"symbol": sym, "day": str(di[i].date()), "oi_pct": rec[0], "px_pct": rec[1]})
+                    d_ex.append({"symbol": sym, "day": str(di[i].date()), "oi_pct": rec[0], "px_pct": rec[1],
+                                 "dates": [str(x.date()) for x in di[i - win:i + win + 1]]})
             else:
                 d_fail.append(rec)
     r = lambda x: [round(float(v), 2) for v in x]
     med = lambda rows, j: r(np.median(np.array([x[j] for x in rows]), 0)) if rows else None
     out = {"monthly": {"points": n, "completed": len(m_win), "failed": len(m_fail),
+                       "oi_pct_mean": r(np.mean([x[0] for x in m_win], 0)) if m_win else None,
+                       "failed_oi_pct_mean": r(np.mean([x[0] for x in m_fail], 0)) if m_fail else None,
                        "oi_pct_median": med(m_win, 0), "oi_shape_mean": r(np.mean([x[1] for x in m_win], 0)) if m_win else None,
                        "price_pct_median": med(m_win, 2),
                        "failed_oi_pct_median": med(m_fail, 0), "failed_price_pct_median": med(m_fail, 2)},
            "daily": {"window": list(range(-win, win + 1)), "completed": len(d_win), "failed": len(d_fail),
                      "oi_pct_median": med(d_win, 0), "price_pct_median": med(d_win, 1),
+                     "oi_pct_mean": r(np.mean([x[0] for x in d_win], 0)) if d_win else None,
+                     "failed_oi_pct_mean": r(np.mean([x[0] for x in d_fail], 0)) if d_fail else None,
                      "failed_oi_pct_median": med(d_fail, 0), "failed_price_pct_median": med(d_fail, 1)}}
     mb, db = out["monthly"]["oi_pct_median"], out["daily"]["oi_pct_median"]
     for ex, bl, key in ((m_ex, mb, "monthly"), (d_ex, db, "daily")):
@@ -862,7 +870,7 @@ def oi_baselines(daily, recent_from=None, n=20, win=5):
             if e["symbol"] in seen:
                 continue
             seen.add(e["symbol"])
-            best.append({k: (r(v) if isinstance(v, np.ndarray) else (round(v, 3) if isinstance(v, float) else v))
+            best.append({k: (r(np.nan_to_num(v)) if isinstance(v, np.ndarray) else (round(v, 3) if isinstance(v, float) else v))
                          for k, v in e.items()})
             if len(best) == 3:
                 break

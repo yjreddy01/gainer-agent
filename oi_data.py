@@ -79,12 +79,17 @@ def update(years=5, max_minutes=80):
             print(f"[info] time budget reached after {i} days; the next run continues")
             break
         try:
-            r = s.get(url_for(d), timeout=20)
-            if r.status_code == 200 and r.content[:2] == b"PK":
+            r = None
+            for attempt in range(3):                              # NSE refuses bursts: back off and retry
+                r = s.get(url_for(d), timeout=20)
+                if r.status_code in (401, 403, 429, 503):
+                    misses += 1
+                    time.sleep(3 * (attempt + 1))
+                    s = session()
+                    continue
+                break
+            if r is not None and r.status_code == 200 and r.content[:2] == b"PK":
                 new.append(parse(r.content, d))
-            elif r.status_code in (401, 403):
-                misses += 1
-                s = session()
             # 404 = holiday / no file: skip
         except Exception as e:
             print(f"[warn] {d}: {e}")
