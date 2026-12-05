@@ -45,6 +45,17 @@ def main():
 
     market = nifty("3y")
     model = em.build(daily, hourly, market=market)
+    post = em.post_curves(daily)
+    for tf, v in post.items():
+        model.setdefault(tf, {})["post"] = v
+    rows_p = []
+    for tf, v in post.items():
+        for j in range(v["horizon_days"]):
+            rows_p.append({"timeframe": tf, "day_after": j + 1, "median_%": v["median"][j], "p25_%": v["p25"][j],
+                           "p75_%": v["p75"][j], "mean_%": v["mean"][j], "pct_up": v["pct_up"][j],
+                           "control_median_%": v["control_median"][j], "control_mean_%": v["control_mean"][j],
+                           "control_pct_up": v["control_pct_up"][j]})
+    pd.DataFrame(rows_p).to_csv("signals/engulf_post_curves.csv", index=False)
     model["_built"] = dt.datetime.now(IST).strftime("%Y-%m-%d %H:%M IST")
     model["_stocks"] = len(daily)
     os.makedirs("signals", exist_ok=True)

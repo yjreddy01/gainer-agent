@@ -34,7 +34,7 @@ jobs:
         run: |
           git config user.name "gainer-agent"
           git config user.email "actions@github.com"
-          git add signals/engulf_model.json signals/engulf_model_summary.csv
+          git add signals/engulf_model.json signals/engulf_model_summary.csv signals/engulf_post_curves.csv
           git diff --cached --quiet && exit 0
           git commit -m "Engulfing model $(TZ=Asia/Kolkata date +'%F')"
           git pull --rebase -X theirs origin ${GITHUB_REF_NAME} && git push origin HEAD:${GITHUB_REF_NAME}

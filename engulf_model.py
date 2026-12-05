@@ -491,3 +491,54 @@ def current_state(sym_daily, sym_hourly, tf, base, market=None):
                "sma50": round(float(closes[-1] / (1 + ft["ma50_now"])), 2)
                if np.isfinite(ft["ma50_now"]) else None})
     return ft
+
+
+# --------------------------------------------------------------------------- after the engulfing
+POST_HORIZON = {"monthly": 60, "weekly": 20, "daily": 10}     # trading days followed after the engulf closes
+
+
+def post_curves(daily, control_step=7):
+    """
+    What price does AFTER a bullish engulfing completes (daily closes, % from the engulfing close).
+    Also a CONTROL curve: the same horizon from ordinary stock-days, so any edge is visible.
+    """
+    out = {}
+    for tf, H in POST_HORIZON.items():
+        paths, ctrl, broke, newhi = [], [], [], []
+        for sym, d in daily.items():
+            d = d.dropna(subset=["Open", "Close"])
+            if len(d) < H + 60:
+                continue
+            c, hi, lo = d["Close"].values, d["High"].values, d["Low"].values
+            keys = period_key(d.index, tf)
+            pos = pd.Series(np.arange(len(d)), index=keys)
+            first, last = pos.groupby(level=0).first(), pos.groupby(level=0).last()
+            starts = list(first.index)
+            for a, b in zip(starts, starts[1:]):
+                p0, p1, c0, c1 = first[a], last[a], first[b], last[b]
+                pO, pC, O, C = d["Open"].iloc[p0], c[p1], d["Open"].iloc[c0], c[c1]
+                if not (pC < pO and O <= pC and C >= pO) or c1 + H >= len(d):
+                    continue
+                fw = c[c1 + 1:c1 + H + 1] / C - 1
+                paths.append(fw)
+                elow, ehigh = lo[c0:c1 + 1].min(), hi[c0:c1 + 1].max()
+                below = np.where(c[c1 + 1:c1 + H + 1] < elow)[0]
+                above = np.where(c[c1 + 1:c1 + H + 1] > ehigh)[0]
+                broke.append(len(below) > 0)
+                newhi.append(int(above[0]) + 1 if len(above) else None)
+            for i in range(60, len(d) - H, control_step):
+                ctrl.append(c[i + 1:i + H + 1] / c[i] - 1)
+        if not paths:
+            continue
+        A, B = np.array(paths) * 100, np.array(ctrl) * 100
+        r = lambda x: [round(float(v), 2) for v in x]
+        nh = [x for x in newhi if x is not None]
+        out[tf] = {"horizon_days": H, "examples": len(A), "control_samples": len(B),
+                   "median": r(np.median(A, 0)), "p25": r(np.percentile(A, 25, 0)), "p75": r(np.percentile(A, 75, 0)),
+                   "mean": r(A.mean(0)), "pct_up": r((A > 0).mean(0) * 100),
+                   "control_median": r(np.median(B, 0)), "control_mean": r(B.mean(0)),
+                   "control_pct_up": r((B > 0).mean(0) * 100),
+                   "pct_closed_below_engulf_low": round(float(np.mean(broke)) * 100, 1),
+                   "pct_made_new_high": round(len(nh) / len(newhi) * 100, 1),
+                   "median_days_to_new_high": int(np.median(nh)) if nh else None}
+    return out
