@@ -28,7 +28,7 @@ from monitor import retry, telegram, telegram_file
 from strategy import download, get_fo_symbols
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
-MODEL = "signals/engulf_model.json"
+MODEL = "signals/engulf_model.json"   # rebuilt every Saturday by engulf_build.py
 TOP = int(os.getenv("ENGULF_TOP", "8"))
 LABEL = {"monthly": "Monthly", "weekly": "Weekly", "daily": "Daily"}
 

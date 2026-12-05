@@ -3,6 +3,8 @@ name: Engulfing scan (1:20 PM IST)
 on:
   schedule:
     - cron: "50 7 * * 1-5"        # 1:20 PM IST, after the 12:15 1-hour candle closes
+  push:                           # test run on Friday's data when the scan code changes
+    paths: ["engulf_scan.py"]
   workflow_dispatch:
 
 permissions:
@@ -27,7 +29,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python engulf_scan.py
+        run: python engulf_scan.py ${{ github.event_name == 'push' && '--force' || '' }}
       - name: Save results
         run: |
           git config user.name "gainer-agent"
@@ -35,4 +37,4 @@ jobs:
           git add signals
           git diff --cached --quiet && exit 0
           git commit -m "Engulfing scan $(TZ=Asia/Kolkata date +'%F')"
-          git pull --rebase -X theirs origin main && git push
+          git pull --rebase -X theirs origin ${GITHUB_REF_NAME} && git push origin HEAD:${GITHUB_REF_NAME}
