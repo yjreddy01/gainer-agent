@@ -1,0 +1,40 @@
+name: Weekly engulfing near quarterly support (+10% target)
+
+on:
+  schedule:
+    - cron: "45 1 * * 6"          # Saturday 7:15 AM IST, after the week closes
+  push:
+    paths: ["weekly_support_10pct.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly-support
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Scan and backtest
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python weekly_support_10pct.py
+      - name: Save
+        run: |
+          git config user.name "gainer-agent"
+          git config user.email "actions@github.com"
+          git add signals/weekly_support_10pct*.csv signals/weekly_support_10pct_summary.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Weekly support +10% scan $(TZ=Asia/Kolkata date +'%F')"
+          git pull --rebase -X theirs origin ${GITHUB_REF_NAME} && git push origin HEAD:${GITHUB_REF_NAME}
