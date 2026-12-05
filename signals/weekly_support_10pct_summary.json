@@ -1,0 +1,73 @@
+{
+ "qualifying_weeks_total": 347,
+ "with_known_outcome": 333,
+ "still_open": 14,
+ "stocks": 167,
+ "hit_10%": 203,
+ "hit_10%_rate": 61.0,
+ "hit_10%_without_closing_below_support_first": 114,
+ "hit_10%_within_4w": 109,
+ "hit_10%_within_8w": 165,
+ "median_weeks_to_10%": 4.0,
+ "median_drawdown_before_10%_%": -3.28,
+ "hit_5%_rate": 82.0,
+ "closed_below_support_rate": 63.7,
+ "median_return_13w_%": 2.5599999999999996,
+ "avg_return_13w_%": 3.9,
+ "by_year": {
+  "2022": {
+   "qualifying": 80,
+   "known": 80,
+   "hit_10%": 51,
+   "rate_%": 63.7,
+   "distinct_entry_weeks": 25
+  },
+  "2023": {
+   "qualifying": 37,
+   "known": 37,
+   "hit_10%": 26,
+   "rate_%": 70.3,
+   "distinct_entry_weeks": 18
+  },
+  "2024": {
+   "qualifying": 27,
+   "known": 27,
+   "hit_10%": 16,
+   "rate_%": 59.3,
+   "distinct_entry_weeks": 17
+  },
+  "2025": {
+   "qualifying": 107,
+   "known": 107,
+   "hit_10%": 62,
+   "rate_%": 57.9,
+   "distinct_entry_weeks": 24
+  },
+  "2026": {
+   "qualifying": 96,
+   "known": 82,
+   "hit_10%": 48,
+   "rate_%": 58.5,
+   "distinct_entry_weeks": 28
+  }
+ },
+ "controls": {
+  "all_weeks": {
+   "weeks": 51995,
+   "hit_10%_rate": 60.4
+  },
+  "near_support_no_engulfing": {
+   "weeks": 8061,
+   "hit_10%_rate": 59.3
+  }
+ },
+ "latest_week": "2026-11-02",
+ "latest_week_stocks": [
+  "COROMANDEL",
+  "GODREJCP",
+  "ICICILIFE",
+  "IDFCFIRSTB",
+  "SUZLON",
+  "TATAPOWER"
+ ]
+}

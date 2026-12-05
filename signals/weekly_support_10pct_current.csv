@@ -1,0 +1,7 @@
+symbol,week_of,entry_date,entry_close,target_10%,prev_quarter,q_support,q_resistance,position_in_range_%,resistance_above_%,days_tracked,complete,hit_10%,trading_days_to_10%,weeks_to_10%,max_drawdown_before_exit_%,closed_below_support_first,hit_5%,return_4w_%,return_8w_%,return_13w_%
+COROMANDEL,2026-11-02,2026-11-06,1824.0,2006.4,2026Q3,1742.9,2129.9,21.0,16.8,18,False,True,2.0,1.0,-2.46,False,True,,,
+GODREJCP,2026-11-02,2026-11-06,851.0,936.1,2026Q3,848.0,1118.0,1.1,31.4,18,False,True,11.0,3.0,-2.07,False,True,,,
+ICICILIFE,2026-11-02,2026-11-06,438.9,482.79,2026Q3,442.4,531.95,-3.9,21.2,18,False,True,11.0,3.0,-2.56,True,True,,,
+IDFCFIRSTB,2026-11-02,2026-11-06,77.33,85.06,2026Q3,77.47,89.61,-1.2,15.9,18,False,True,8.0,2.0,-0.89,False,True,,,
+SUZLON,2026-11-02,2026-11-06,38.8,42.68,2026Q3,38.9,59.31,-0.5,52.9,18,False,False,,,-11.08,True,False,,,
+TATAPOWER,2026-11-02,2026-11-06,352.5,387.75,2026Q3,347.0,390.4,12.7,10.8,18,False,False,,,-9.48,True,True,,,
