@@ -78,7 +78,9 @@ def main():
             st.update({"symbol": s, "timeframe": tf,
                        "mid_window": em.in_mid_window(tf, st["t"]),
                        "checks": ", ".join(c[2:] for c in em.CONF_CHECKS if st[c])})
-            st["recommended"] = bool(st["mid_window"] and st["prog"] < 1
+            gate = rule.get("ma50_gate", em.MA50_GATE)
+            st["above_ma50"] = bool(np.isfinite(st["ma50_now"]) and st["ma50_now"] >= gate)
+            st["recommended"] = bool(st["mid_window"] and st["prog"] < 1 and st["above_ma50"]
                                      and st["confirmations"] >= rule["min_confirmations"]
                                      and st["p"] >= rule["min_prob"])
             rows.append(st)
@@ -96,7 +98,8 @@ def main():
     df["engulf_progress_%"] = (df["prog"] * 100).round(0)
     n_tf = df.groupby("symbol")["timeframe"].nunique()
     df["timeframes_eligible"] = df["symbol"].map(n_tf)
-    cols = ["symbol", "timeframe", "recommended", "confirmations", "checks", "prob_%", "shape_match", "engulf_progress_%", "elapsed_%", "last",
+    df["vs_ma50_%"] = (df["ma50_now"] * 100).round(1)
+    cols = ["symbol", "timeframe", "recommended", "above_ma50", "vs_ma50_%", "sma50", "confirmations", "checks", "prob_%", "shape_match", "engulf_progress_%", "elapsed_%", "last",
             "prev_open", "prev_close", "open", "need_%", "bars", "period_start", "timeframes_eligible", "mid_window"]
     df = df.sort_values(["timeframe", "recommended", "prob_%"], ascending=[True, False, False])[cols]
     df.to_csv(out, index=False)
@@ -112,10 +115,11 @@ def main():
         rule, w = rt.get("rule", {}), rt.get("with_rule", {})
         hist = (f"backtest {round(100 * w['completed'])}% completed, n={w['signals']}"
                 if w.get("completed") is not None else "no backtest")
-        msg.append(f" {LABEL[tf]} [{win[tf]}, >= {rule.get('min_confirmations', '-')} confirmations, "
+        msg.append(f" {LABEL[tf]} [{win[tf]}, above 50-DMA, >= {rule.get('min_confirmations', '-')} confirmations, "
                    f"prob >= {round(100 * rule.get('min_prob', 0))}%; {hist}]:")
         for _, r in r_tf.head(TOP).iterrows():
             msg.append(f"  {r['symbol']:<11} {r['prob_%']:>5}%  {r['confirmations']}/5 ({r['checks']})  "
+                       f"{r['vs_ma50_%']:+.1f}% vs 50-DMA  "
                        f"needs {r['need_%']:+.1f}% to {r['prev_open']}")
         if r_tf.empty:
             msg.append("  - none" + ("" if df[(df["timeframe"] == tf)]["mid_window"].any() else " (outside window)"))

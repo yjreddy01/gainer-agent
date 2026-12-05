@@ -115,6 +115,18 @@ def context_for(sym_daily, tf, market=None):
     return ctx
 
 
+def sma50_prev_day(sym_daily):
+    """50-day average of daily closes up to the PREVIOUS trading day, indexed by calendar date."""
+    s = sym_daily["Close"].rolling(50).mean().shift(1)
+    s.index = pd.DatetimeIndex(s.index).tz_localize(None).normalize()
+    return s
+
+
+def sma_for_bars(sma_prev, idx):
+    d = pd.DatetimeIndex(idx).tz_localize(None).normalize()
+    return sma_prev.reindex(d).values.astype(float)
+
+
 def paths_for(sym_daily, sym_hourly, tf, market=None):
     """Yield (period_start, period_row, closes, fractions, volumes, context) for eligible periods."""
     e = eligible_periods(sym_daily, tf)
@@ -126,6 +138,7 @@ def paths_for(sym_daily, sym_hourly, tf, market=None):
     keys = period_key(src.index, tf)
     groups = {k: g for k, g in src.groupby(keys)}
     ctx = context_for(sym_daily, tf, market)
+    sma_prev = sma50_prev_day(sym_daily)
     starts = sorted(groups)
     prev_of = {b: a for a, b in zip(starts, starts[1:])}
     for start, row in e.iterrows():
@@ -136,6 +149,7 @@ def paths_for(sym_daily, sym_hourly, tf, market=None):
         c = dict(ctx.get(start, {"ma50": 0.0, "mkt_prev": 0.0}))
         pg = groups.get(prev_of.get(start))
         c["prev_vol"] = float(pg["Volume"].mean()) if pg is not None and "Volume" in pg else 0.0
+        c["sma50"] = sma_for_bars(sma_prev, g.index)
         vols = g["Volume"].values.astype(float) if "Volume" in g else np.zeros(len(g))
         yield start, row, g["Close"].values.astype(float), f, vols, c
 
@@ -196,7 +210,16 @@ def features(closes, f, row, base, vols=None, ctx=None):
             "vol_ratio": float(np.clip(np.log((np.mean(vols) + 1) / (ctx.get("prev_vol", 0.0) + 1)), -3, 3))
             if vols is not None and ctx.get("prev_vol", 0) > 0 else 0.0,
             "swing": float(np.clip((np.max(closes) - np.min(closes)) / body, 0, 5)),
+            "ma50_now": ma50_now(x, ctx, len(closes)),
             **conf, "confirmations": sum(conf.values())}
+
+
+def ma50_now(x, ctx, k):
+    """Current price vs the 50-day average (as of the previous close). NaN if not enough history."""
+    sma = ctx.get("sma50")
+    if sma is None or len(sma) < k or not np.isfinite(sma[k - 1]) or sma[k - 1] <= 0:
+        return float("nan")
+    return float(x / sma[k - 1] - 1)
 
 
 # --------------------------------------------------------------------------- mid-period checkpoints
@@ -204,6 +227,7 @@ def features(closes, f, row, base, vols=None, ctx=None):
 #   monthly - trading days around the middle of the month (40-60% of the month elapsed)
 #   weekly  - Wednesday, after the 12:15 1-hour candle (4th bar of the 3rd day)
 #   daily   - every day, after the 12:15 1-hour candle (4 of 7 bars)
+MA50_GATE = 0.0      # recommend only if price >= 50-day average * (1 + MA50_GATE); 0.0 = at/above the 50 DMA
 CONF_CHECKS = ["c_above_open", "c_half_way", "c_shape", "c_momentum", "c_above_avg"]
 
 
@@ -215,12 +239,15 @@ def in_mid_window(tf, t):
     return abs(t - 4 / 7) < 1e-3                # 4th 1-hour bar of the day
 
 
-def first_signals(df, tf, min_conf, p_min):
+def first_signals(df, tf, min_conf, p_min, ma_gate=None):
     """One signal per period: the first mid-window checkpoint where the rule fires and the
-    engulf level (previous open) has NOT been reached yet - so there is still a move to catch."""
+    engulf level (previous open) has NOT been reached yet - so there is still a move to catch.
+    ma_gate: also require price >= 50-day average * (1 + ma_gate)."""
     if df.empty:
         return df
     m = df[df["t"].apply(lambda t: in_mid_window(tf, t)) & (df["prog"] < 1)]
+    if ma_gate is not None:
+        m = m[m["ma50_now"] >= ma_gate]
     m = m[(m["confirmations"] >= min_conf) & (m["p"] >= p_min)]
     return m.sort_values("k").groupby(["sym", "start"], as_index=False).first()
 
@@ -233,14 +260,14 @@ def rule_stats(sig):
             "median_move_%": round(float(sig["ret"].median() * 100), 2)}
 
 
-def choose_rule(train, tf):
-    """Pick min confirmations + min probability on TRAINING data only."""
-    allmid = first_signals(train, tf, 0, 0)
+def choose_rule(train, tf, ma_gate=None):
+    """Pick min confirmations + min probability on TRAINING data only (after the 50-DMA gate)."""
+    allmid = first_signals(train, tf, 0, 0, ma_gate)
     floor = max(20, int(0.05 * len(allmid)))
     best = (None, -1)
     for c in range(0, len(CONF_CHECKS) + 1):
         for pm in (0, .3, .4, .5, .6, .7):
-            st = rule_stats(first_signals(train, tf, c, pm))
+            st = rule_stats(first_signals(train, tf, c, pm, ma_gate))
             if st["signals"] >= floor and st["completed"] is not None and st["completed"] > best[1] + 0.005:
                 best = ({"min_confirmations": c, "min_prob": pm}, st["completed"])
     return best[0] or {"min_confirmations": 3, "min_prob": 0.5}
@@ -348,13 +375,18 @@ def build(daily, hourly, test_frac=1 / 3, market=None):
             y = te["win"].values
             brier = lambda p: float(np.mean((p - y) ** 2))
             tr["p"], te["p"] = predict(m_full, tr[FEATURES].values), p_full
-            rule = choose_rule(tr, tf)
+            rule = choose_rule(tr, tf, MA50_GATE)
+            rule["ma50_gate"] = MA50_GATE
+            rule_nogate = choose_rule(tr, tf)
             res["recommend_rule"] = rule
             res["recommend_test"] = {
                 "rule": rule,
-                "with_rule": rule_stats(first_signals(te, tf, rule["min_confirmations"], rule["min_prob"])),
+                "with_rule": rule_stats(first_signals(te, tf, rule["min_confirmations"], rule["min_prob"], MA50_GATE)),
+                "all_mid_above_ma50": rule_stats(first_signals(te, tf, 0, 0, MA50_GATE)),
                 "all_mid_period_eligible": rule_stats(first_signals(te, tf, 0, 0)),
-                "by_confirmations": {str(c): rule_stats(first_signals(te, tf, c, 0)) for c in range(6)},
+                "without_ma50_gate": {"rule": rule_nogate, **rule_stats(first_signals(
+                    te, tf, rule_nogate["min_confirmations"], rule_nogate["min_prob"]))},
+                "by_confirmations": {str(c): rule_stats(first_signals(te, tf, c, 0, MA50_GATE)) for c in range(6)},
             }
             res["test"] = {
                 "base_rate": round(float(y.mean()), 3),
@@ -409,10 +441,13 @@ def current_state(sym_daily, sym_hourly, tf, base, market=None):
     pkeys = period_key(src.index, tf)
     prev_bars = src[pkeys == p.index[-2]]
     ctx["prev_vol"] = float(prev_bars["Volume"].mean()) if len(prev_bars) and "Volume" in prev_bars else 0.0
+    ctx["sma50"] = sma_for_bars(sma50_prev_day(sym_daily), g.index)
     vols = g["Volume"].values.astype(float) if "Volume" in g else None
     ft = features(closes, f, row, np.asarray(base), vols, ctx)
     ft.update({"period_start": str(start.date()), "bars": len(closes), "last": round(float(closes[-1]), 2),
                "prev_open": round(float(prev["Open"]), 2), "prev_close": round(float(prev["Close"]), 2),
                "open": round(float(cur["Open"]), 2),
-               "need_%": round(float((prev["Open"] / closes[-1] - 1) * 100), 2)})
+               "need_%": round(float((prev["Open"] / closes[-1] - 1) * 100), 2),
+               "sma50": round(float(closes[-1] / (1 + ft["ma50_now"])), 2)
+               if np.isfinite(ft["ma50_now"]) else None})
     return ft
