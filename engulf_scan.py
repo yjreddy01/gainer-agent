@@ -41,6 +41,9 @@ def main():
     symbols = get_fo_symbols()
     daily = retry(download, symbols, "1d", "4mo")
     hourly = retry(download, symbols, "1h", "30d")
+    # keep only COMPLETED 1-hour candles (the model was trained on completed bars)
+    cut = pd.Timestamp(now).tz_convert("Asia/Kolkata") - pd.Timedelta(hours=1)
+    hourly = {s: h[h.index <= cut] for s, h in hourly.items()}
     last = max(df.index[-1].date() for df in daily.values())
     if last != now.date() and "--force" not in sys.argv:
         print(f"[info] No data for today yet (latest {last}) - market holiday? Nothing to do.")
@@ -57,7 +60,13 @@ def main():
             if st is None:
                 continue
             st["p"] = float(em.predict(m["model"], np.array([[st[c] for c in em.FEATURES]]))[0])
-            st.update({"symbol": s, "timeframe": tf})
+            rule = m.get("recommend_rule", {"min_confirmations": 3, "min_prob": 0.5})
+            st.update({"symbol": s, "timeframe": tf,
+                       "mid_window": em.in_mid_window(tf, st["t"]),
+                       "checks": ", ".join(c[2:] for c in em.CONF_CHECKS if st[c])})
+            st["recommended"] = bool(st["mid_window"] and st["prog"] < 1
+                                     and st["confirmations"] >= rule["min_confirmations"]
+                                     and st["p"] >= rule["min_prob"])
             rows.append(st)
     df = pd.DataFrame(rows)
     os.makedirs("signals", exist_ok=True)
@@ -73,17 +82,33 @@ def main():
     df["engulf_progress_%"] = (df["prog"] * 100).round(0)
     n_tf = df.groupby("symbol")["timeframe"].nunique()
     df["timeframes_eligible"] = df["symbol"].map(n_tf)
-    cols = ["symbol", "timeframe", "prob_%", "shape_match", "engulf_progress_%", "elapsed_%", "last",
-            "prev_open", "prev_close", "open", "need_%", "bars", "period_start", "timeframes_eligible"]
-    df = df.sort_values(["timeframe", "prob_%"], ascending=[True, False])[cols]
+    cols = ["symbol", "timeframe", "recommended", "confirmations", "checks", "prob_%", "shape_match", "engulf_progress_%", "elapsed_%", "last",
+            "prev_open", "prev_close", "open", "need_%", "bars", "period_start", "timeframes_eligible", "mid_window"]
+    df = df.sort_values(["timeframe", "recommended", "prob_%"], ascending=[True, False, False])[cols]
     df.to_csv(out, index=False)
 
     msg = [f"[Engulfing scan] {last:%d %b} {now:%H:%M}",
            "Prob = chance the period closes as a bullish engulfing (at/above last period's open)."]
+    rec = df[df["recommended"]]
+    win = {"monthly": "mid-month", "weekly": "Wednesday", "daily": "mid-day"}
+    msg.append(f"\nRECOMMENDED ({len(rec)}) - mid-period picks that passed the minimum confirmations:")
+    for tf in ("monthly", "weekly", "daily"):
+        r_tf = rec[rec["timeframe"] == tf]
+        rt = model.get(tf, {}).get("recommend_test", {})
+        rule, w = rt.get("rule", {}), rt.get("with_rule", {})
+        hist = (f"backtest {round(100 * w['completed'])}% completed, n={w['signals']}"
+                if w.get("completed") is not None else "no backtest")
+        msg.append(f" {LABEL[tf]} [{win[tf]}, >= {rule.get('min_confirmations', '-')} confirmations, "
+                   f"prob >= {round(100 * rule.get('min_prob', 0))}%; {hist}]:")
+        for _, r in r_tf.head(TOP).iterrows():
+            msg.append(f"  {r['symbol']:<11} {r['prob_%']:>5}%  {r['confirmations']}/5 ({r['checks']})  "
+                       f"needs {r['need_%']:+.1f}% to {r['prev_open']}")
+        if r_tf.empty:
+            msg.append("  - none" + ("" if df[(df["timeframe"] == tf)]["mid_window"].any() else " (outside window)"))
     for tf in ("monthly", "weekly", "daily"):
         sub = df[df["timeframe"] == tf].head(TOP)
         t = model.get(tf, {}).get("test", {})
-        msg.append(f"\n{LABEL[tf]} ({(df['timeframe'] == tf).sum()} eligible; backtest base rate "
+        msg.append(f"\nAll eligible - {LABEL[tf]} ({(df['timeframe'] == tf).sum()}; backtest base rate "
                    f"{round(100 * t['base_rate']) if t.get('base_rate') is not None else '-'}%):")
         for _, r in sub.iterrows():
             msg.append(f"  {r['symbol']:<11} {r['prob_%']:>5}%  match {r['shape_match']:+.2f}  "

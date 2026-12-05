@@ -145,9 +145,64 @@ def features(closes, f, row, base):
     t = float(f[-1])
     prog = float(np.clip((x - row["pC"]) / body, -3, 3))
     shape = shape_corr(closes, f, base)
+    conf = {                                              # confirmation points (1 each)
+        "c_above_open": int(x > row["Open"]),             # trading above this period's open
+        "c_half_way": int(prog >= 0.5),                   # at least half-way from prev close to prev open
+        "c_shape": int(shape >= 0.5),                     # path so far follows the baseline
+        "c_momentum": int(len(closes) >= 3 and x > closes[-3]),   # higher than 2 bars ago
+        "c_above_avg": int(x >= float(np.mean(closes))),  # above the average price of the period so far
+    }
     return {"t": t, "prog": prog, "prog_t": prog * t, "shape": shape, "shape_t": shape * t,
             "body": float(np.log1p(body / row["pC"] * 100)),
-            "gap": float(np.clip((row["Open"] - row["pC"]) / body, -3, 0))}
+            "gap": float(np.clip((row["Open"] - row["pC"]) / body, -3, 0)),
+            **conf, "confirmations": sum(conf.values())}
+
+
+# --------------------------------------------------------------------------- mid-period checkpoints
+# When the 1:20 PM scan is allowed to RECOMMEND (it reports every day, but recommends only here):
+#   monthly - trading days around the middle of the month (40-60% of the month elapsed)
+#   weekly  - Wednesday, after the 12:15 1-hour candle (4th bar of the 3rd day)
+#   daily   - every day, after the 12:15 1-hour candle (4 of 7 bars)
+CONF_CHECKS = ["c_above_open", "c_half_way", "c_shape", "c_momentum", "c_above_avg"]
+
+
+def in_mid_window(tf, t):
+    if tf == "monthly":
+        return 0.4 <= t <= 0.6
+    if tf == "weekly":
+        return abs(t - 18 / 35) < 1e-3          # Wednesday, 4th 1-hour bar (holidays don't shift it)
+    return abs(t - 4 / 7) < 1e-3                # 4th 1-hour bar of the day
+
+
+def first_signals(df, tf, min_conf, p_min):
+    """One signal per period: the first mid-window checkpoint where the rule fires and the
+    engulf level (previous open) has NOT been reached yet - so there is still a move to catch."""
+    if df.empty:
+        return df
+    m = df[df["t"].apply(lambda t: in_mid_window(tf, t)) & (df["prog"] < 1)]
+    m = m[(m["confirmations"] >= min_conf) & (m["p"] >= p_min)]
+    return m.sort_values("k").groupby(["sym", "start"], as_index=False).first()
+
+
+def rule_stats(sig):
+    if sig.empty:
+        return {"signals": 0, "completed": None, "avg_move_to_close_%": None, "median_move_%": None}
+    return {"signals": int(len(sig)), "completed": round(float(sig["win"].mean()), 3),
+            "avg_move_to_close_%": round(float(sig["ret"].mean() * 100), 2),
+            "median_move_%": round(float(sig["ret"].median() * 100), 2)}
+
+
+def choose_rule(train, tf):
+    """Pick min confirmations + min probability on TRAINING data only."""
+    allmid = first_signals(train, tf, 0, 0)
+    floor = max(20, int(0.05 * len(allmid)))
+    best = (None, -1)
+    for c in range(0, len(CONF_CHECKS) + 1):
+        for pm in (0, .3, .4, .5, .6, .7):
+            st = rule_stats(first_signals(train, tf, c, pm))
+            if st["signals"] >= floor and st["completed"] is not None and st["completed"] > best[1] + 0.005:
+                best = ({"min_confirmations": c, "min_prob": pm}, st["completed"])
+    return best[0] or {"min_confirmations": 3, "min_prob": 0.5}
 
 
 # --------------------------------------------------------------------------- logistic
@@ -194,7 +249,8 @@ def collect(daily, hourly, tf, base, period_filter=None):
                 continue
             for k in range(TF[tf]["min_bars"], len(closes)):          # never include the final bar
                 ft = features(closes[:k], f[:k], row, base)
-                ft.update({"sym": sym, "start": start, "k": k, "win": int(row["win"])})
+                ft.update({"sym": sym, "start": start, "k": k, "win": int(row["win"]),
+                           "ret": float(row["Close"] / closes[k - 1] - 1)})   # move left to period close
                 rows.append(ft)
     return pd.DataFrame(rows)
 
@@ -248,6 +304,15 @@ def build(daily, hourly, test_frac=1 / 3):
             p_full, p_base = predict(m_full, te[FEATURES].values), predict(m_base, te[NO_SHAPE].values)
             y = te["win"].values
             brier = lambda p: float(np.mean((p - y) ** 2))
+            tr["p"], te["p"] = predict(m_full, tr[FEATURES].values), p_full
+            rule = choose_rule(tr, tf)
+            res["recommend_rule"] = rule
+            res["recommend_test"] = {
+                "rule": rule,
+                "with_rule": rule_stats(first_signals(te, tf, rule["min_confirmations"], rule["min_prob"])),
+                "all_mid_period_eligible": rule_stats(first_signals(te, tf, 0, 0)),
+                "by_confirmations": {str(c): rule_stats(first_signals(te, tf, c, 0)) for c in range(6)},
+            }
             res["test"] = {
                 "base_rate": round(float(y.mean()), 3),
                 "auc_with_shape": round(auc(y, p_full), 3), "auc_without_shape": round(auc(y, p_base), 3),
