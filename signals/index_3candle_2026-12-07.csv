@@ -1,3 +1,4 @@
 date,index,time,green_candle,red_candle,close,candles_since_red
 2026-12-07,NIFTY,09:30,04 Dec 15:00 H 25749.00 / L 25708.05,04 Dec 15:15 close 25698.90,25790.9,2
 2026-12-07,SENSEX,09:30,04 Dec 15:00 H 83959.24 / L 83822.39,04 Dec 15:15 close 83796.94,84079.61,2
+2026-12-07,NIFTY,12:30,07 Dec 11:30 H 25762.40 / L 25740.55,07 Dec 11:45 close 25736.80,25768.3,3
