@@ -1,25 +1,25 @@
 {
- "qualifying_weeks_total": 324,
- "with_known_outcome": 308,
- "still_open": 16,
- "stocks": 161,
- "hit_10%": 188,
- "hit_10%_rate": 61.0,
- "hit_10%_without_closing_below_support_first": 110,
- "hit_10%_within_4w": 98,
- "hit_10%_within_8w": 153,
+ "qualifying_weeks_total": 326,
+ "with_known_outcome": 309,
+ "still_open": 17,
+ "stocks": 162,
+ "hit_10%": 189,
+ "hit_10%_rate": 61.2,
+ "hit_10%_without_closing_below_support_first": 111,
+ "hit_10%_within_4w": 99,
+ "hit_10%_within_8w": 154,
  "median_weeks_to_10%": 4.0,
- "median_drawdown_before_10%_%": -3.335,
+ "median_drawdown_before_10%_%": -3.28,
  "hit_5%_rate": 81.2,
- "closed_below_support_rate": 62.0,
- "median_return_13w_%": 3.4,
- "avg_return_13w_%": 4.78,
+ "closed_below_support_rate": 61.8,
+ "median_return_13w_%": 3.455,
+ "avg_return_13w_%": 4.91,
  "by_year": {
   "2022": {
-   "qualifying": 55,
-   "known": 55,
-   "hit_10%": 36,
-   "rate_%": 65.5,
+   "qualifying": 56,
+   "known": 56,
+   "hit_10%": 37,
+   "rate_%": 66.1,
    "distinct_entry_weeks": 19
   },
   "2023": {
@@ -44,7 +44,7 @@
    "distinct_entry_weeks": 24
   },
   "2026": {
-   "qualifying": 98,
+   "qualifying": 99,
    "known": 82,
    "hit_10%": 48,
    "rate_%": 58.5,
@@ -53,17 +53,18 @@
  },
  "controls": {
   "all_weeks": {
-   "weeks": 51749,
+   "weeks": 51995,
    "hit_10%_rate": 60.4
   },
   "near_support_no_engulfing": {
-   "weeks": 7633,
-   "hit_10%_rate": 59.3
+   "weeks": 7659,
+   "hit_10%_rate": 59.4
   }
  },
  "latest_week": "2026-12-07",
  "latest_week_stocks": [
   "ONGC",
+  "SBICARD",
   "TMPV"
  ]
 }

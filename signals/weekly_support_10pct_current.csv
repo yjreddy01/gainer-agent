@@ -1,3 +1,4 @@
 symbol,week_of,entry_date,entry_close,target_10%,prev_quarter,q_support,q_resistance,position_in_range_%,resistance_above_%,days_tracked,complete,hit_10%,trading_days_to_10%,weeks_to_10%,max_drawdown_before_exit_%,closed_below_support_first,hit_5%,return_4w_%,return_8w_%,return_13w_%
-ONGC,2026-12-07,2026-12-07,225.98,248.58,2026Q3,223.6,254.2,7.8,12.5,0,False,False,,,,False,False,,,
-TMPV,2026-12-07,2026-12-07,260.65,286.71,2026Q3,272.2,354.6,-14.0,36.0,0,False,False,,,,False,False,,,
+ONGC,2026-12-07,2026-12-08,225.0,247.5,2026Q3,223.6,254.2,4.6,13.0,0,False,False,,,,False,False,,,
+SBICARD,2026-12-07,2026-12-08,572.95,630.25,2026Q3,578.05,675.0,-5.3,17.8,0,False,False,,,,False,False,,,
+TMPV,2026-12-07,2026-12-08,262.15,288.36,2026Q3,272.2,354.6,-12.2,35.3,0,False,False,,,,False,False,,,
