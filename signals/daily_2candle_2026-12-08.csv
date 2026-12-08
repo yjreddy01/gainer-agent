@@ -1,0 +1,4 @@
+symbol,date,green_candle,red_candle,today_close,change_%,support,resistance
+ADANIPOWER,2026-12-08,07 Dec low 196.03,08 Dec close 186.94,186.94,-5.47,185.1,"188.0, 192.0, 198.06"
+AXISBANK,2026-12-08,07 Dec low 1428.0,08 Dec close 1427.0,1427.0,-1.86,"1334.0, 1305.0, 1238.9",-
+JIOFIN,2026-12-08,07 Dec low 215.0,08 Dec close 214.3,214.3,-1.43,"208.63, 204.58","216.44, 217.76, 228.82"
