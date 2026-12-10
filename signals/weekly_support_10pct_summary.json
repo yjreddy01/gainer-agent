@@ -1,19 +1,19 @@
 {
- "qualifying_weeks_total": 324,
- "with_known_outcome": 308,
- "still_open": 16,
- "stocks": 161,
+ "qualifying_weeks_total": 320,
+ "with_known_outcome": 307,
+ "still_open": 13,
+ "stocks": 160,
  "hit_10%": 188,
- "hit_10%_rate": 61.0,
- "hit_10%_without_closing_below_support_first": 110,
- "hit_10%_within_4w": 98,
+ "hit_10%_rate": 61.2,
+ "hit_10%_without_closing_below_support_first": 111,
+ "hit_10%_within_4w": 99,
  "hit_10%_within_8w": 153,
  "median_weeks_to_10%": 4.0,
- "median_drawdown_before_10%_%": -3.335,
- "hit_5%_rate": 81.2,
- "closed_below_support_rate": 62.0,
- "median_return_13w_%": 3.4,
- "avg_return_13w_%": 4.88,
+ "median_drawdown_before_10%_%": -3.275,
+ "hit_5%_rate": 81.1,
+ "closed_below_support_rate": 61.6,
+ "median_return_13w_%": 3.5149999999999997,
+ "avg_return_13w_%": 4.94,
  "by_year": {
   "2022": {
    "qualifying": 56,
@@ -23,11 +23,11 @@
    "distinct_entry_weeks": 19
   },
   "2023": {
-   "qualifying": 36,
-   "known": 36,
-   "hit_10%": 25,
-   "rate_%": 69.4,
-   "distinct_entry_weeks": 17
+   "qualifying": 37,
+   "known": 37,
+   "hit_10%": 26,
+   "rate_%": 70.3,
+   "distinct_entry_weeks": 18
   },
   "2024": {
    "qualifying": 27,
@@ -37,33 +37,37 @@
    "distinct_entry_weeks": 17
   },
   "2025": {
-   "qualifying": 107,
-   "known": 107,
-   "hit_10%": 62,
-   "rate_%": 57.9,
+   "qualifying": 105,
+   "known": 105,
+   "hit_10%": 61,
+   "rate_%": 58.1,
    "distinct_entry_weeks": 24
   },
   "2026": {
-   "qualifying": 98,
+   "qualifying": 95,
    "known": 82,
    "hit_10%": 48,
    "rate_%": 58.5,
-   "distinct_entry_weeks": 29
+   "distinct_entry_weeks": 27
   }
  },
  "controls": {
   "all_weeks": {
    "weeks": 51749,
-   "hit_10%_rate": 60.3
+   "hit_10%_rate": 60.4
   },
   "near_support_no_engulfing": {
-   "weeks": 7627,
-   "hit_10%_rate": 59.3
+   "weeks": 7605,
+   "hit_10%_rate": 59.4
   }
  },
- "latest_week": "2026-12-07",
+ "latest_week": "2026-11-02",
  "latest_week_stocks": [
-  "SBICARD",
-  "TMPV"
+  "COROMANDEL",
+  "GODREJCP",
+  "ICICILIFE",
+  "IDFCFIRSTB",
+  "SUZLON",
+  "TATAPOWER"
  ]
 }
