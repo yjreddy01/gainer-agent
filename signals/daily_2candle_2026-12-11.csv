@@ -1,0 +1,6 @@
+symbol,date,green_candle,red_candle,today_close,change_%,support,resistance
+CDSL,2026-12-11,10 Dec low 1418.0,11 Dec close 1391.2,1391.2,-2.98,"1347.2, 1315.5",1427.3
+KALYANKJIL,2026-12-11,10 Dec low 703.0,11 Dec close 689.4,689.4,-2.98,"640.1, 627.05, 603.5",-
+PREMIERENE,2026-12-11,10 Dec low 831.35,11 Dec close 815.5,815.5,-2.54,810.9,"1018.0, 1023.3, 1052.0"
+UPL,2026-12-11,10 Dec low 546.85,11 Dec close 543.4,543.4,-1.11,"535.25, 528.85, 503.9","563.85, 568.7, 575.55"
+KAYNES,2026-12-11,10 Dec low 2706.1,11 Dec close 2696.6,2696.6,-0.86,-,"2723.9, 2738.8, 3197.0"
