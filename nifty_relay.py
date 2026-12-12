@@ -16,6 +16,9 @@ import sys
 import requests
 
 OUTBOX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "nifty_alerts", "outbox.md")
+# Added to the end of every Telegram message: tapping it opens the dashboard (Claude app or browser, signed in).
+DASHBOARD = "https://claude.ai/artifact/HuV1hCG8RauedXA2vfmk7X"
+FOOTER = f"\n\nDashboard: {DASHBOARD}"
 
 
 def tg_creds():
@@ -62,7 +65,7 @@ def main():
     if not (token and chat):
         print("[warn] TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID not set")
         return 1
-    ok = all(send(token, chat, m) for m in messages)
+    ok = all(send(token, chat, m if DASHBOARD in m else m + FOOTER) for m in messages)
     print(f"[info] sent {len(messages)} message(s)")
     return 0 if ok else 1
 
