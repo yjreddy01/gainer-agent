@@ -1,0 +1,5 @@
+symbol,date,green_candle,red_candle,today_close,change_%,days_since_red,support,resistance
+ALKEM,2026-12-14,08 Dec H 5185.0 / L 5080.5,09 Dec close 5058.0,5203.0,1.62,3,"5150.0, 5114.0, 5080.5","5234.5, 5530.0, 5633.0"
+APOLLOHOSP,2026-12-14,09 Dec H 9393.0 / L 9292.0,10 Dec close 9275.0,9440.0,0.85,2,"9292.0, 8867.0, 8806.0",-
+COFORGE,2026-12-14,09 Dec H 2280.0 / L 2240.1,10 Dec close 2235.0,2286.5,0.77,2,"2240.1, 2105.1, 1931.1",-
+BAJFINANCE,2026-12-14,09 Dec H 1097.1 / L 1080.0,10 Dec close 1073.4,1103.5,0.68,2,"1087.6, 1080.0, 1065.7",1130.5
