@@ -1,26 +1,26 @@
 {
  "days": 20,
- "from": "2026-11-16",
- "to": "2026-12-14",
+ "from": "2026-11-17",
+ "to": "2026-12-15",
  "qualified": {
-  "trades": 173,
-  "wins": 69,
-  "win_rate": 39.9,
-  "avg_return": -0.33,
-  "total_return": -57.4
+  "trades": 174,
+  "wins": 70,
+  "win_rate": 40.2,
+  "avg_return": -0.31,
+  "total_return": -54.0
  },
  "not_qualified": {
-  "trades": 336,
-  "wins": 154,
-  "win_rate": 45.8,
+  "trades": 339,
+  "wins": 155,
+  "win_rate": 45.7,
   "avg_return": 0.07,
-  "total_return": 23.45
+  "total_return": 22.08
  },
  "all": {
-  "trades": 509,
-  "wins": 223,
-  "win_rate": 43.8,
-  "avg_return": -0.07,
-  "total_return": -33.95
+  "trades": 513,
+  "wins": 225,
+  "win_rate": 43.9,
+  "avg_return": -0.06,
+  "total_return": -31.92
  }
 }
