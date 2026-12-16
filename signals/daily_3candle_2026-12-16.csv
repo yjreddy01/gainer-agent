@@ -1,0 +1,4 @@
+symbol,date,green_candle,red_candle,today_close,change_%,days_since_red,support,resistance
+DATAPATTNS,2026-12-16,08 Dec H 4992.0 / L 4655.0,09 Dec close 4609.9,5049.0,8.7,5,"4655.0, 4510.1, 4487.6",-
+BHEL,2026-12-16,08 Dec H 442.95 / L 432.6,09 Dec close 428.75,447.05,3.05,5,"439.15, 432.6, 430.2",-
+HDFCBANK,2026-12-16,08 Dec H 877.95 / L 867.05,09 Dec close 866.5,879.0,0.55,5,"867.05, 810.85, 786.2",-
