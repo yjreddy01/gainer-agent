@@ -1,3 +1,4 @@
 date,index,time,green_candle,red_candle,close,candles_since_red
 2026-12-21,BANKNIFTY,13:00,21 Dec 12:30 H 63138.85 / L 63081.95,21 Dec 12:45 close 63065.10,63141.9,1
 2026-12-21,SENSEX,13:00,21 Dec 11:30 H 83282.03 / L 83233.64,21 Dec 11:45 close 83228.70,83294.51,5
+2026-12-21,CRUDE,17:45,21 Dec 17:00 H 81.11 / L 80.97,21 Dec 17:15 close 80.86,81.16,2
