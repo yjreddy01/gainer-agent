@@ -1,64 +1,64 @@
 {
- "qualifying_weeks_total": 330,
- "with_known_outcome": 317,
+ "qualifying_weeks_total": 325,
+ "with_known_outcome": 312,
  "still_open": 13,
- "stocks": 167,
- "hit_10%": 189,
- "hit_10%_rate": 59.6,
- "hit_10%_without_closing_below_support_first": 113,
- "hit_10%_within_4w": 95,
- "hit_10%_within_8w": 149,
+ "stocks": 162,
+ "hit_10%": 190,
+ "hit_10%_rate": 60.9,
+ "hit_10%_without_closing_below_support_first": 111,
+ "hit_10%_within_4w": 99,
+ "hit_10%_within_8w": 155,
  "median_weeks_to_10%": 4.0,
- "median_drawdown_before_10%_%": -3.1,
- "hit_5%_rate": 78.9,
- "closed_below_support_rate": 61.8,
- "median_return_13w_%": 2.71,
- "avg_return_13w_%": 3.54,
+ "median_drawdown_before_10%_%": -3.3049999999999997,
+ "hit_5%_rate": 81.4,
+ "closed_below_support_rate": 61.9,
+ "median_return_13w_%": 3.455,
+ "avg_return_13w_%": 4.78,
  "by_year": {
   "2022": {
-   "qualifying": 59,
-   "known": 59,
-   "hit_10%": 42,
-   "rate_%": 71.2,
-   "distinct_entry_weeks": 20
+   "qualifying": 56,
+   "known": 56,
+   "hit_10%": 37,
+   "rate_%": 66.1,
+   "distinct_entry_weeks": 19
   },
   "2023": {
-   "qualifying": 41,
-   "known": 41,
-   "hit_10%": 29,
-   "rate_%": 70.7,
+   "qualifying": 37,
+   "known": 37,
+   "hit_10%": 26,
+   "rate_%": 70.3,
    "distinct_entry_weeks": 18
   },
   "2024": {
-   "qualifying": 30,
-   "known": 30,
-   "hit_10%": 17,
-   "rate_%": 56.7,
-   "distinct_entry_weeks": 18
+   "qualifying": 27,
+   "known": 27,
+   "hit_10%": 16,
+   "rate_%": 59.3,
+   "distinct_entry_weeks": 17
   },
   "2025": {
-   "qualifying": 109,
-   "known": 109,
-   "hit_10%": 58,
-   "rate_%": 53.2,
+   "qualifying": 107,
+   "known": 107,
+   "hit_10%": 62,
+   "rate_%": 57.9,
    "distinct_entry_weeks": 24
   },
   "2026": {
-   "qualifying": 91,
-   "known": 78,
-   "hit_10%": 43,
-   "rate_%": 55.1,
+   "qualifying": 98,
+   "known": 85,
+   "hit_10%": 49,
+   "rate_%": 57.6,
    "distinct_entry_weeks": 30
   }
  },
  "controls": {
   "all_weeks": {
-   "weeks": 51256,
-   "hit_10%_rate": 58.0
+   "weeks": 51782,
+   "hit_10%_rate": 60.1
   },
   "near_support_no_engulfing": {
-   "weeks": 8082,
-   "hit_10%_rate": 56.6
+   "weeks": 7715,
+   "hit_10%_rate": 59.0
   }
  },
  "latest_week": "2026-12-21",
