@@ -1,0 +1,5 @@
+symbol,date,green_candle,red_candle,today_close,change_%,support,resistance
+BLUESTARCO,2026-12-23,22 Dec low 1680.0,23 Dec close 1637.2,1637.2,-3.58,"1582.5, 1535.5, 1520.5","1656.1, 1721.1, 1749.0"
+TECHM,2026-12-23,22 Dec low 928.1,23 Dec close 924.1,924.1,-2.8,"866.95, 769.0, 748.1",934.7
+COALINDIA,2026-12-23,22 Dec low 384.0,23 Dec close 382.4,382.4,-1.53,-,"390.7, 398.05, 403.5"
+APOLLOHOSP,2026-12-23,22 Dec low 9552.5,23 Dec close 9484.5,9484.5,-1.32,"9292.0, 8867.0, 8806.0",-
