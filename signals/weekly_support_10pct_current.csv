@@ -1,2 +1,2 @@
 symbol,week_of,entry_date,entry_close,target_10%,prev_quarter,q_support,q_resistance,position_in_range_%,resistance_above_%,days_tracked,complete,hit_10%,trading_days_to_10%,weeks_to_10%,max_drawdown_before_exit_%,closed_below_support_first,hit_5%,return_4w_%,return_8w_%,return_13w_%
-TMPV,2026-12-07,2026-12-11,266.65,293.31,2026Q3,272.2,354.6,-6.7,33.0,8,False,False,,,-7.44,True,False,,,
+TMPV,2026-12-07,2026-12-11,266.65,293.31,2026Q3,272.2,354.6,-6.7,33.0,9,False,False,,,-7.44,True,False,,,
