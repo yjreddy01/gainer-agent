@@ -1,2 +1,3 @@
 symbol,week_of,entry_date,entry_close,target_10%,prev_quarter,q_support,q_resistance,position_in_range_%,resistance_above_%,days_tracked,complete,hit_10%,trading_days_to_10%,weeks_to_10%,max_drawdown_before_exit_%,closed_below_support_first,hit_5%,return_4w_%,return_8w_%,return_13w_%
-TMPV,2026-12-07,2026-12-11,266.65,293.31,2026Q3,272.2,354.6,-6.7,33.0,9,False,False,,,-7.44,True,False,,,
+GMRAIRPORT,2026-12-28,2026-12-28,92.9,102.19,2026Q3,91.99,115.64,3.8,24.5,0,False,False,,,,False,False,,,
+POLICYBZR,2026-12-28,2026-12-28,1239.0,1362.9,2026Q3,1031.4,1904.9,23.8,53.7,0,False,False,,,,False,False,,,
