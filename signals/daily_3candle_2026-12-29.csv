@@ -1,0 +1,3 @@
+symbol,date,green_candle,red_candle,today_close,change_%,days_since_red,support,resistance
+POLICYBZR,2026-12-29,21 Dec H 1261.0 / L 1231.0,22 Dec close 1223.3,1264.9,2.09,4,"1231.0, 1167.7, 1012.0","1591.8, 1613.5, 1657.7"
+360ONE,2026-12-29,23 Dec H 1273.9 / L 1239.1,24 Dec close 1233.7,1295.0,1.97,2,"1239.1, 1232.05, 1126.4",-
