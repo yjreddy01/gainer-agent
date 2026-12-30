@@ -1,19 +1,19 @@
 {
- "qualifying_weeks_total": 327,
- "with_known_outcome": 313,
- "still_open": 14,
- "stocks": 164,
- "hit_10%": 191,
- "hit_10%_rate": 61.0,
- "hit_10%_without_closing_below_support_first": 112,
- "hit_10%_within_4w": 100,
- "hit_10%_within_8w": 156,
+ "qualifying_weeks_total": 326,
+ "with_known_outcome": 314,
+ "still_open": 12,
+ "stocks": 165,
+ "hit_10%": 192,
+ "hit_10%_rate": 61.1,
+ "hit_10%_without_closing_below_support_first": 113,
+ "hit_10%_within_4w": 101,
+ "hit_10%_within_8w": 157,
  "median_weeks_to_10%": 4.0,
- "median_drawdown_before_10%_%": -3.28,
+ "median_drawdown_before_10%_%": -3.295,
  "hit_5%_rate": 81.5,
- "closed_below_support_rate": 61.7,
- "median_return_13w_%": 3.83,
- "avg_return_13w_%": 5.22,
+ "closed_below_support_rate": 61.5,
+ "median_return_13w_%": 3.81,
+ "avg_return_13w_%": 5.21,
  "by_year": {
   "2022": {
    "qualifying": 56,
@@ -44,26 +44,25 @@
    "distinct_entry_weeks": 25
   },
   "2026": {
-   "qualifying": 98,
-   "known": 84,
-   "hit_10%": 49,
-   "rate_%": 58.3,
-   "distinct_entry_weeks": 29
+   "qualifying": 97,
+   "known": 85,
+   "hit_10%": 50,
+   "rate_%": 58.8,
+   "distinct_entry_weeks": 28
   }
  },
  "controls": {
   "all_weeks": {
-   "weeks": 52788,
-   "hit_10%_rate": 60.5
+   "weeks": 53034,
+   "hit_10%_rate": 60.6
   },
   "near_support_no_engulfing": {
-   "weeks": 7826,
-   "hit_10%_rate": 59.2
+   "weeks": 7854,
+   "hit_10%_rate": 59.3
   }
  },
- "latest_week": "2026-12-28",
+ "latest_week": "2026-12-07",
  "latest_week_stocks": [
-  "GMRAIRPORT",
-  "POLICYBZR"
+  "TMPV"
  ]
 }
