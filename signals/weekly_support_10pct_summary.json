@@ -1,25 +1,25 @@
 {
- "qualifying_weeks_total": 326,
- "with_known_outcome": 314,
- "still_open": 12,
+ "qualifying_weeks_total": 325,
+ "with_known_outcome": 311,
+ "still_open": 14,
  "stocks": 165,
- "hit_10%": 192,
- "hit_10%_rate": 61.1,
- "hit_10%_without_closing_below_support_first": 113,
- "hit_10%_within_4w": 101,
- "hit_10%_within_8w": 157,
+ "hit_10%": 189,
+ "hit_10%_rate": 60.8,
+ "hit_10%_without_closing_below_support_first": 111,
+ "hit_10%_within_4w": 100,
+ "hit_10%_within_8w": 155,
  "median_weeks_to_10%": 4.0,
- "median_drawdown_before_10%_%": -3.295,
- "hit_5%_rate": 81.5,
- "closed_below_support_rate": 61.5,
- "median_return_13w_%": 3.81,
- "avg_return_13w_%": 5.21,
+ "median_drawdown_before_10%_%": -3.31,
+ "hit_5%_rate": 81.4,
+ "closed_below_support_rate": 61.7,
+ "median_return_13w_%": 3.665,
+ "avg_return_13w_%": 5.16,
  "by_year": {
   "2022": {
-   "qualifying": 56,
-   "known": 56,
-   "hit_10%": 37,
-   "rate_%": 66.1,
+   "qualifying": 55,
+   "known": 55,
+   "hit_10%": 36,
+   "rate_%": 65.5,
    "distinct_entry_weeks": 19
   },
   "2023": {
@@ -30,39 +30,40 @@
    "distinct_entry_weeks": 19
   },
   "2024": {
-   "qualifying": 28,
-   "known": 28,
-   "hit_10%": 16,
-   "rate_%": 57.1,
+   "qualifying": 27,
+   "known": 27,
+   "hit_10%": 15,
+   "rate_%": 55.6,
    "distinct_entry_weeks": 17
   },
   "2025": {
-   "qualifying": 107,
-   "known": 107,
-   "hit_10%": 62,
-   "rate_%": 57.9,
+   "qualifying": 106,
+   "known": 106,
+   "hit_10%": 61,
+   "rate_%": 57.5,
    "distinct_entry_weeks": 25
   },
   "2026": {
-   "qualifying": 97,
+   "qualifying": 99,
    "known": 85,
    "hit_10%": 50,
    "rate_%": 58.8,
-   "distinct_entry_weeks": 28
+   "distinct_entry_weeks": 29
   }
  },
  "controls": {
   "all_weeks": {
-   "weeks": 53034,
+   "weeks": 52788,
    "hit_10%_rate": 60.6
   },
   "near_support_no_engulfing": {
-   "weeks": 7854,
-   "hit_10%_rate": 59.3
+   "weeks": 7794,
+   "hit_10%_rate": 59.2
   }
  },
- "latest_week": "2026-12-07",
+ "latest_week": "2026-12-28",
  "latest_week_stocks": [
-  "TMPV"
+  "BPCL",
+  "ONGC"
  ]
 }
