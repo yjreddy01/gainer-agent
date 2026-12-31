@@ -1,0 +1,5 @@
+symbol,date,green_candle,red_candle,today_close,change_%,support,resistance
+NAVINFLUOR,2026-12-31,30 Dec low 11457.0,31 Dec close 11193.0,11193.0,-4.05,"8467.0, 7620.0, 7578.0",11860.0
+ULTRACEMCO,2026-12-31,30 Dec low 11604.0,31 Dec close 11590.0,11590.0,-3.38,"11526.0, 11292.0, 11027.0",11797.0
+TITAN,2026-12-31,30 Dec low 4728.7,31 Dec close 4721.0,4721.0,-1.55,4652.1,"4864.5, 5019.0, 5093.4"
+MFSL,2026-12-31,30 Dec low 1409.0,31 Dec close 1407.4,1407.4,-0.69,"1364.4, 1297.7","1432.8, 1445.6, 1482.0"
