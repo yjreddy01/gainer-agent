@@ -1,0 +1,4 @@
+date,time,symbol,rank,gain_%,entry,first5_high,qualified
+2027-01-01,11:10,TDPOWERSYS,7,2.51,593.2,577.7,True
+2027-01-01,12:25,MARUTI,10,2.02,13107.0,13001.0,True
+2027-01-01,12:35,KAYNES,10,2.07,2362.0,2325.0,True
