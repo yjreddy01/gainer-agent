@@ -53,12 +53,12 @@
  },
  "controls": {
   "all_weeks": {
-   "weeks": 52828,
+   "weeks": 52737,
    "hit_10%_rate": 60.7
   },
   "near_support_no_engulfing": {
-   "weeks": 7854,
-   "hit_10%_rate": 59.3
+   "weeks": 7837,
+   "hit_10%_rate": 59.4
   }
  },
  "latest_week": "2026-12-28",
